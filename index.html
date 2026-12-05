@@ -100,6 +100,17 @@ h2 small{font-size:13px;font-weight:400;color:var(--muted)}
 .chk.xs .ck{font-size:9px}
 .wev.wfin .wtt{white-space:normal}
 .wrow:not([role]){cursor:default}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.mgrid .wd{font-size:12px;color:var(--muted)}
+.mcell{aspect-ratio:1;max-width:100%;border-radius:8px;background:var(--bg);font-size:14px}
+.mcell.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.mlegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
+.mlegend span{display:flex;align-items:center;gap:6px}
+.mlegend i{width:10px;height:10px;border-radius:50%}
+.mpick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.mpick button{padding:10px 0;border-radius:10px;background:var(--bg);font-size:15px;border:2px solid transparent}
+.mpick button.on{color:#fff}
+textarea.fin{font:inherit;font-size:16px;color:var(--fg);min-height:96px;resize:vertical}
 .evbar{width:4px;align-self:stretch;border-radius:2px;flex:none}
 .fin{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .x.armed{width:auto;padding:0 8px;color:var(--out);font-size:13px}
@@ -226,6 +237,17 @@ h2 small{font-size:13px;font-weight:400;color:var(--muted)}
   </form>
 </div>
 
+<div class="shade" id="moodShade" hidden>
+  <form class="sheet" id="moodForm" aria-label="記錄心情">
+    <h2>記錄心情</h2>
+    <input id="mDate" type="date" class="fin" aria-label="日期">
+    <div class="mpick" id="mPick"></div>
+    <textarea id="mNote" class="fin" placeholder="今天發生了什麼？（可不填）" aria-label="心情筆記"></textarea>
+    <div class="err" id="mErr"></div>
+    <div class="acts"><button type="button" class="btn warn" id="mDel">刪除紀錄</button><button type="button" class="btn ghost" id="mCancel">取消返回</button><button type="submit" class="btn">儲存心情</button></div>
+  </form>
+</div>
+
 <script>
 const CATS={out:[['飲食','#E4572E'],['日常用品','#2E86AB'],['交通','#E39B2D'],['電話網路','#7B6CD9'],['服飾','#D6447F'],['孝親','#3BA55C'],['居家','#9A7650'],['醫療','#17A2B8'],['娛樂','#B59A00'],['美容美髮','#C2409B'],['教育','#2B6CB0'],['學習深造','#4C51BF'],['零用錢','#38A169'],['交際應酬','#DD6B20'],['貸款','#9B2C2C'],['保險','#2C7A7B'],['旅遊','#00A3C4'],['轉帳手續費','#718096'],['其他','#7A8696']],
   in:[['薪資','#3BA55C'],['獎金','#2E86AB'],['投資','#E39B2D'],['其他收入','#7A8696']]};
@@ -258,7 +280,7 @@ if(HP.get('k')){KEY=HP.get('k').trim();try{localStorage.setItem(LK,KEY)}catch(e)
 const BULKIDS=new Set(),C={};let db=null;
 const norm=r=>Object.assign({account:'現金',member:'自己',note:''},r);
 function compact(r){const o=Object.assign({},r);if(o.account==='現金')delete o.account;if(o.member==='自己')delete o.member;if(!o.note)delete o.note;return o}
-function derive(){const tx=[];for(const k in C)if(k.startsWith('tx:'))for(const r of C[k].items)tx.push(norm(r));S.tx=tx;S.shop=(C.shop&&C.shop.items)||[];S.done=new Set(((C.done&&C.done.items)||[]).map(x=>x.id));}
+function derive(){const tx=[];for(const k in C)if(k.startsWith('tx:'))for(const r of C[k].items)tx.push(norm(r));S.tx=tx;S.shop=(C.shop&&C.shop.items)||[];S.mood=(C.mood&&C.mood.items)||[];S.done=new Set(((C.done&&C.done.items)||[]).map(x=>x.id));}
 function cache(){try{localStorage.setItem(LS,JSON.stringify(C))}catch(e){}}
 async function call(method,path,body){
   const r=await fetch(API+path,{method,headers:{'Authorization':'Bearer '+KEY,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});
@@ -451,8 +473,8 @@ function render(){if(S.locked){document.getElementById('ttl').textContent='記�
 S.moreTab='acct';S.fsel=TODAY;
 try{const v=localStorage.getItem('ledger-moretab');if(v)S.moreTab=v}catch(e){}
 function viewMore(){
-  const chips=h('div',{class:'chips'},[['acct','帳戶資產'],['fin','財經日曆'],['x','']].filter(x=>x[1]).map(([k,l])=>h('button',{class:'chip'+(S.moreTab===k?' on':''),onclick(){S.moreTab=k;try{localStorage.setItem('ledger-moretab',k)}catch(e){}render()}},l)));
-  chips.style.gridTemplateColumns='1fr 1fr';return [h('div',{class:'panel'},chips),...(S.moreTab==='fin'?viewFin():viewAcct())];}
+  const chips=h('div',{class:'chips'},[['acct','帳戶資產'],['fin','財經日曆'],['mood','心情日誌']].map(([k,l])=>h('button',{class:'chip'+(S.moreTab===k?' on':''),onclick(){S.moreTab=k;try{localStorage.setItem('ledger-moretab',k)}catch(e){}render()}},l)));
+  return [h('div',{class:'panel'},chips),...(S.moreTab==='fin'?viewFin():S.moreTab==='mood'?viewMood():viewAcct())];}
 function viewFin(){const sd=new Date(S.fsel+'T00:00'),ws=new Date(sd);ws.setDate(sd.getDate()-sd.getDay());
   const days=[...Array(7)].map((_,i)=>{const d=new Date(ws);d.setDate(ws.getDate()+i);return d}),we=days[6];
   const mv=n=>{const d=new Date(S.fsel+'T00:00');d.setDate(d.getDate()+n);S.fsel=ymd(d);render()};
@@ -465,6 +487,25 @@ function viewFin(){const sd=new Date(S.fsel+'T00:00'),ws=new Date(sd);ws.setDate
       h('div',{class:'wbody'},evs.length?evs.map(e=>h('div',{class:'wev wfin',style:'--c:'+((rec.cals[e.cal]||{}).color||'#e3a82b')},h('span',{class:'wt'},e.allDay?'整天':e.start.slice(11,16)),h('span',{class:'wtt'},e.title)))
         :h('span',{class:'empty'},rec.status==='loading'?'讀取中…':rec.status==='err'?'讀取失敗':'沒有公布數據')));});
   return [h('div',{class:'panel calp'},h('div',{class:'calhead'},h('h2',null,'財經日曆',h('small',null,'M平方行事曆')),nav),h('div',null,rows))];}
+const MOODS=[[5,'很好','#2b8653'],[4,'不錯','#6aa84f'],[3,'普通','#c99a00'],[2,'低落','#e07b39'],[1,'很差','#c8413a']];
+const moodOf=v=>MOODS.find(x=>x[0]===v)||MOODS[2];
+S.mym=[new Date().getFullYear(),new Date().getMonth()];
+const moodDot=v=>{const md=moodOf(v);return h('span',{class:'ic',style:'background:'+md[2]},md[1].slice(0,1))};
+function viewMood(){const [y,m]=S.mym,pre=y+'-'+pad(m+1),list=S.mood.filter(x=>x.date&&x.date.startsWith(pre)).sort((a,b)=>b.date.localeCompare(a.date));
+  const today=S.mood.find(x=>x.date===TODAY);
+  const nav=h('div',{class:'mnav'},h('button',{'aria-label':'上個月',onclick(){S.mym=m?[y,m-1]:[y-1,11];render()}},'‹'),h('b',null,y+'年'+(m+1)+'月'),h('button',{'aria-label':'下個月',onclick(){S.mym=m<11?[y,m+1]:[y+1,0];render()}},'›'));
+  const byD={};for(const x of list)byD[x.date]=x;
+  const nd=new Date(y,m+1,0).getDate(),first=new Date(y,m,1).getDay();
+  const grid=h('div',{class:'mgrid'},WD.map(w=>h('div',{class:'wd'},w.slice(1))),[...Array(first)].map(()=>h('div',null)),
+    [...Array(nd)].map((_,i)=>{const k=pre+'-'+pad(i+1),x=byD[k],md=x&&moodOf(x.mood);
+      return h('button',{class:'mcell'+(k===TODAY?' today':''),style:md?'background:'+md[2]+';color:#fff':'','aria-label':k+(md?' '+md[1]:''),onclick(){openMood(x||{date:k})}},i+1)}));
+  const cnt=MOODS.map(md=>[md,list.filter(x=>x.mood===md[0]).length]).filter(c=>c[1]);
+  return [h('div',{class:'panel'},h('h2',null,'今日心情',h('button',{class:'btn ghost small',onclick(){openMood(today||{date:TODAY})}},today?'修改心情':'記錄心情')),
+      today?h('div',{class:'row',style:'border-top:0'},moodDot(today.mood),h('div',{class:'mid'},h('span',null,moodOf(today.mood)[1]),h('small',{style:'white-space:pre-wrap'},today.note||''))):h('div',{class:'empty'},'今天還沒記錄。點「記錄心情」選一個心情，可以寫幾句話。')),
+    h('div',{class:'panel'},nav,grid,cnt.length?h('div',{class:'mlegend'},cnt.map(([md,n])=>h('span',null,h('i',{style:'background:'+md[2]}),md[1]+' '+n+' 天'))):null),
+    h('div',{class:'panel'},h('h2',null,'心情紀錄',h('small',null,list.length+' 則')),
+      list.length?h('div',{class:'rows'},list.map(x=>{const d=new Date(x.date+'T00:00');return h('button',{class:'row',onclick(){openMood(x)}},moodDot(x.mood),
+        h('div',{class:'mid'},h('span',null,(d.getMonth()+1)+'月'+d.getDate()+'日 '+WD[d.getDay()]+'・'+moodOf(x.mood)[1]),h('small',{style:'white-space:normal'},x.note||'')))})):h('div',{class:'empty'},'這個月還沒有心情紀錄。'))];}
 function renderMain(){document.getElementById('ttl').textContent=VIEWS[S.view];
   document.querySelectorAll('.tab[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
   document.getElementById('shopAdd').hidden=S.view!=='shop';
@@ -526,8 +567,21 @@ document.getElementById('evForm').addEventListener('submit',async e=>{e.preventD
   catch(x){eErr.textContent='加入失敗（'+((x&&x.code)||'連線問題')+'），請再試一次';}
   finally{eSave.disabled=false;eSave.textContent='加入行程';}});
 if(location.hash==='#add'||HP.has('add'))openSheet({});
+const moodShade=document.getElementById('moodShade'),mDel=document.getElementById('mDel');const MF={};let mArm=0;
+function paintMood(){document.getElementById('mPick').replaceChildren(...MOODS.map(md=>h('button',{type:'button',class:MF.mood===md[0]?'on':'',style:MF.mood===md[0]?'background:'+md[2]:'border-color:'+md[2],onclick(){MF.mood=md[0];paintMood()}},md[1])))}
+function openMood(x){MF.id=x.id||null;MF.mood=x.mood||0;document.getElementById('mDate').value=x.date||TODAY;document.getElementById('mNote').value=x.note||'';document.getElementById('mErr').textContent='';
+  mDel.hidden=!MF.id;mArm=0;mDel.textContent='刪除紀錄';paintMood();moodShade.hidden=false;}
+document.getElementById('mCancel').addEventListener('click',()=>{moodShade.hidden=true});
+moodShade.addEventListener('click',e=>{if(e.target===moodShade)moodShade.hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape')moodShade.hidden=true});
+mDel.addEventListener('click',()=>{if(!mArm){mArm=1;mDel.textContent='確定刪除';setTimeout(()=>{mArm=0;mDel.textContent='刪除紀錄'},3000);return}
+  const id=MF.id;queue('mood',a=>a.filter(x=>x.id!==id));moodShade.hidden=true;});
+document.getElementById('moodForm').addEventListener('submit',e=>{e.preventDefault();const date=document.getElementById('mDate').value,note=document.getElementById('mNote').value.trim();
+  if(!MF.mood){document.getElementById('mErr').textContent='請選一個心情';return}if(!date){document.getElementById('mErr').textContent='請選擇日期';return}
+  const id='m'+date,old=MF.id,row={id,date,mood:MF.mood,note,ts:Date.now()};
+  queue('mood',a=>a.filter(x=>x.id!==id&&x.id!==old).concat([row]));moodShade.hidden=true;const d=new Date(date+'T00:00');S.mym=[d.getFullYear(),d.getMonth()];});
 /* 每 2 分鐘從 Google 重新抓行程與帳本（頁面在前景、沒有待存資料、沒開輸入視窗時） */
-setInterval(()=>{if(document.visibilityState==='visible'&&!pending&&!S.locked&&shade.hidden&&evShade.hidden){clearEv();load()}},120000);
+setInterval(()=>{if(document.visibilityState==='visible'&&!pending&&!S.locked&&shade.hidden&&evShade.hidden&&moodShade.hidden){clearEv();load()}},120000);
 </script>
 
 </body></html>
