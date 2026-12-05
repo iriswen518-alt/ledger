@@ -62,7 +62,7 @@ h2 small{font-size:13px;font-weight:400;color:var(--muted)}
 .day.sel:not(.today){background:var(--bg)}
 .day.other{opacity:.45}
 .day .sp{font-size:12px;line-height:16px;min-height:16px;color:var(--out);text-align:right;padding-right:3px;font-weight:600}
-.day .ev{font-size:11px;line-height:16px;padding:0 2px 0 3px;background:color-mix(in srgb,var(--c) 16%,transparent);border-radius:3px;white-space:nowrap;overflow:hidden}
+.day .ev{font-size:11px;line-height:16px;padding:0 2px 0 3px;color:color-mix(in srgb,var(--c) 78%,var(--fg));border-radius:3px;white-space:nowrap;overflow:hidden}
 .day .more{font-size:11px;color:var(--muted);padding-left:3px}
 .calhead{display:flex;align-items:center;gap:8px;padding:0 10px 10px}
 .calhead .mnav,.prow .mnav{flex:1;min-width:0}
@@ -86,7 +86,12 @@ h2 small{font-size:13px;font-weight:400;color:var(--muted)}
 .wrow.today .wdate b{background:var(--add);color:#fff}
 .wbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding-top:4px}
 .wev{display:flex;gap:6px;font-size:14px;line-height:20px;min-width:0}
-.wev::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);flex:none;align-self:center}
+.wev .wtt,.wev .wtt span{color:color-mix(in srgb,var(--c) 78%,var(--fg))}
+.evrow .mid>span,.evrow .mid>a span{color:color-mix(in srgb,var(--c) 78%,var(--fg));font-weight:500}
+.chk{border-radius:5px!important}
+.wev .chk,.evrow .chk,.day .ev .chk{border-color:color-mix(in srgb,var(--c) 78%,var(--fg))}
+.wev .chk.on,.evrow .chk.on,.day .ev .chk.on,.chk.solid{background:color-mix(in srgb,var(--c) 78%,var(--fg));border-color:color-mix(in srgb,var(--c) 78%,var(--fg))}
+
 .wt{color:var(--muted);font-size:13px;flex:none;width:40px}
 .wtt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .wsp{flex:none;color:var(--out);font-weight:600;font-size:14px;padding-top:4px}
@@ -107,7 +112,7 @@ h2 small{font-size:13px;font-weight:400;color:var(--muted)}
 .day .evt{overflow:hidden;white-space:nowrap;min-width:0}
 .day .ev.edone{opacity:.5}
 .day .ev.edone .evt{text-decoration:line-through}
-.chk.xs{width:13px;height:13px;border-width:1.5px;border-radius:3px;flex:none;position:relative}
+.chk.xs{width:12px;height:12px;border-width:1.5px;flex:none;position:relative}
 .chk.xs::after{content:"";position:absolute;inset:-6px}
 .chk.xs .ck{font-size:9px}
 .wev.wfin .wtt{white-space:normal}
@@ -300,7 +305,7 @@ function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){co
 function s(t,a){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?').slice(0,1));
 
-const BUILD='20261205104917';
+const BUILD='20261205123136';
 /* 自動更新：每次開啟或回到前景時檢查新版，有新版就以新網址重新載入（避開 iPhone 主畫面快取） */
 async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/BUILD\s*=\s*'(\d+)'/);
   if(m&&m[1]!==BUILD&&!sessionStorage.getItem('upd-'+m[1])){sessionStorage.setItem('upd-'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
@@ -382,7 +387,7 @@ const evHref=e=>null;
 const doneKey=e=>e.cal+'|'+e.id;
 const isDone=e=>!e.yearly&&!!(S.done&&S.done.has(doneKey(e)));
 function toggleDone(e){const k=doneKey(e);queue('done',a=>a.some(x=>x.id===k)?a.filter(x=>x.id!==k):a.concat([{id:k,at:Date.now()}]))}
-function chkBtn(e,size){if(e.yearly)return null;const d=isDone(e);return h('button',{class:'chk'+(size===true?' sm':size?' '+size:'')+(d?' on':''),'aria-label':d?'改回未完成':'標記完成',onclick(ev){ev.stopPropagation();toggleDone(e)}},d?h('span',{class:'ck'},'✓'):null)}
+function chkBtn(e,size){if(e.yearly)return h('span',{class:'chk solid'+(size===true?' sm':size?' '+size:''),'aria-hidden':'true'});const d=isDone(e);return h('button',{class:'chk'+(size===true?' sm':size?' '+size:'')+(d?' on':''),'aria-label':d?'改回未完成':'標記完成',onclick(ev){ev.stopPropagation();toggleDone(e)}},d?h('span',{class:'ck'},'✓'):null)}
 const visEv=l=>S.showDone?l:l.filter(e=>!isDone(e));
 const GCOL={'1':'#7986cb','2':'#33b679','3':'#8e24aa','4':'#e67c73','5':'#f6bf26','6':'#f4511e','7':'#039be5','8':'#616161','9':'#3f51b5','10':'#0b8043','11':'#d50000'};
 const evColor=(e,rec)=>GCOL[e.color]||((rec.cals[e.cal]||{}).color)||'#2f4e86';
@@ -392,7 +397,7 @@ function evRow(e,rec){const c=rec.cals[e.cal];let arm=0;
     if(!arm){arm=1;del.textContent='確定刪除';del.classList.add('armed');setTimeout(()=>{arm=0;del.textContent='✕';del.classList.remove('armed')},3000);return}
     call('DELETE','/cal?cal='+encodeURIComponent(e.cal)+'&id='+encodeURIComponent(e.id)).then(({j})=>{if(j.error)throw{code:j.error};clearEv();render()}).catch(()=>{S.note='刪除行程失敗，請稍後再試';render()});}},'✕'):null;
   const when=e.allDay?'整天':e.start.slice(11,16)+(e.end?'–'+e.end.slice(11,16):'');
-  return h('div',{class:'row'+(isDone(e)?' done':'')},chkBtn(e),h('span',{class:'evbar',style:'background:'+evColor(e,rec)}),
+  return h('div',{class:'row evrow'+(isDone(e)?' done':''),style:'--c:'+evColor(e,rec)},chkBtn(e),
     h('div',{class:'mid',style:c&&c.write?'cursor:pointer':null,onclick:c&&c.write?()=>openEv(e):null},evHref(e)?h('a',{class:'elink',href:evHref(e),target:'_blank',rel:'noopener'},h('span',null,e.title),h('i',null,'↗')):h('span',null,e.title),h('small',null,when+(e.loc?'・'+e.loc:'')+(c?'・'+calName(c):''))),del);}
 function syncSel(){const [y,m]=S.ym,t=new Date();S.sel=(t.getFullYear()===y&&t.getMonth()===m)?TODAY:ymd(new Date(y,m,1))}
 const MODES=[['day','日'],['week','週'],['month','月']];
@@ -441,7 +446,7 @@ function viewBook(){const byDay=txByDay();
         h('div',{class:'wdate'},h('small',null,WD[d.getDay()]),h('b',null,d.getDate())),
         h('div',{class:'wbody'},evs.length?evs.map(e=>h('div',{class:'wev'+(isDone(e)?' wdone':''),style:'--c:'+evColor(e,rec)},chkBtn(e,true),h('span',{class:'wt'},e.allDay?'整天':e.start.slice(11,16)),evHref(e)?h('a',{class:'wtt elink',href:evHref(e),target:'_blank',rel:'noopener',onclick(ev){ev.stopPropagation()}},h('span',null,e.title),h('i',null,'↗')):h('span',{class:'wtt'},e.title)))
           :h('span',{class:'empty'},rec.status==='loading'?'讀取中…':'沒有行程')),
-        h('div',{class:'wsp'},h('div',null,sp?fmt(sp):'0'),(()=>{const c=k<=TODAY?cumOut(k):0;return c?h('small',null,(d.getMonth()+1)+'月 '+fmt(c)):null})()));});
+        h('div',{class:'wsp'},h('div',null,sp?fmt(sp):(k<=TODAY?'0':'')),(()=>{const c=k<=TODAY?cumOut(k):0;return c?h('small',null,(d.getMonth()+1)+'月 '+fmt(c)):null})()));});
     return [h('div',{class:'panel calp'},h('div',{class:'calhead'},modeChips(),stepNav((ws.getMonth()+1)+'/'+ws.getDate()+' – '+(we.getMonth()+1)+'/'+we.getDate(),7)),h('div',null,rows)),
       dayTotals(byDay),sumPanel('本週',wk)];}
   const [y,m]=S.ym,mt=monthTx(y,m),ev=evMonth(y,m);
