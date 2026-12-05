@@ -316,7 +316,7 @@ function evMonth(y,m){const key=y+'-'+pad(m+1);if(EV[key])return EV[key];
     for(const k in rec.byDay)rec.byDay[k].sort((a,b)=>(b.allDay-a.allDay)||a.start.localeCompare(b.start));
     rec.status='ok';render();}).catch(e=>{rec.status='err';rec.err=(e&&e.code)||'連線問題';render();});
   return rec;}
-const evHref=e=>[e.link,e.gcal].find(u=>/^https:\/\//.test(u||''))||null;
+const evHref=e=>null;
 const doneKey=e=>e.cal+'|'+e.id;
 const isDone=e=>!!(S.done&&S.done.has(doneKey(e)));
 function toggleDone(e){const k=doneKey(e);queue('done',a=>a.some(x=>x.id===k)?a.filter(x=>x.id!==k):a.concat([{id:k,at:Date.now()}]))}
@@ -328,7 +328,7 @@ function evRow(e,rec){const c=rec.cals[e.cal];let arm=0;
     call('DELETE','/cal?cal='+encodeURIComponent(e.cal)+'&id='+encodeURIComponent(e.id)).then(({j})=>{if(j.error)throw{code:j.error};clearEv();render()}).catch(()=>{S.note='刪除行程失敗，請稍後再試';render()});}},'✕'):null;
   const when=e.allDay?'整天':e.start.slice(11,16)+(e.end?'–'+e.end.slice(11,16):'');
   return h('div',{class:'row'+(isDone(e)?' done':'')},chkBtn(e),h('span',{class:'evbar',style:'background:'+((c&&c.color)||'var(--accent)')}),
-    h('div',{class:'mid'},evHref(e)?h('a',{class:'elink',href:evHref(e),target:'_blank',rel:'noopener'},h('span',null,e.title),h('i',null,'↗')):h('span',null,e.title),h('small',null,when+(c?'・'+calName(c):'')+(e.link?'・看圖表':''))),del);}
+    h('div',{class:'mid'},evHref(e)?h('a',{class:'elink',href:evHref(e),target:'_blank',rel:'noopener'},h('span',null,e.title),h('i',null,'↗')):h('span',null,e.title),h('small',null,when+(c?'・'+calName(c):''))),del);}
 function syncSel(){const [y,m]=S.ym,t=new Date();S.sel=(t.getFullYear()===y&&t.getMonth()===m)?TODAY:ymd(new Date(y,m,1))}
 const MODES=[['day','日'],['week','週'],['month','月']];
 try{const v=localStorage.getItem('ledger-calmode');if(v)S.calMode=v}catch(e){}
