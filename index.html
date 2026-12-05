@@ -15,15 +15,15 @@
 /* Layout: one phone-width column, sticky title bar, fixed bottom tab bar, bottom sheet for entry */
 :root{
   --bg:#f2f4f7; --card:#ffffff; --fg:#1c2733; --muted:#5f6b78; --line:#e1e6ed;
-  --accent:#2f4e86; --accent-soft:#e5ebf6; --today:#fff3c4; --add:#d9584f; --out:#c8413a; --in:#2b8653;
+  --accent:#2f4e86; --accent-soft:#e5ebf6; --today:#e3eefb; --add:#d9584f; --out:#c8413a; --in:#2b8653;
   --font:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Helvetica Neue",sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0f141b; --card:#18202a; --fg:#e6ebf2; --muted:#9aa5b3; --line:#2a3442;
-  --accent:#8fb0ec; --accent-soft:#1f2c42; --today:#4a3d12; --add:#ee766e; --out:#ff7d74; --in:#5cc489; color-scheme:dark}}
+  --accent:#8fb0ec; --accent-soft:#1f2c42; --today:#1f2c42; --add:#ee766e; --out:#ff7d74; --in:#5cc489; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0f141b; --card:#18202a; --fg:#e6ebf2; --muted:#9aa5b3; --line:#2a3442;
-  --accent:#8fb0ec; --accent-soft:#1f2c42; --today:#4a3d12; --add:#ee766e; --out:#ff7d74; --in:#5cc489; color-scheme:dark}
+  --accent:#8fb0ec; --accent-soft:#1f2c42; --today:#1f2c42; --add:#ee766e; --out:#ff7d74; --in:#5cc489; color-scheme:dark}
 html,body{background:var(--bg);color:var(--fg)}
 body{font:15px/1.6 var(--font);font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--card)}
@@ -62,7 +62,7 @@ h2 small{font-size:13px;font-weight:400;color:var(--muted)}
 .day.sel:not(.today){background:var(--bg)}
 .day.other{opacity:.45}
 .day .sp{font-size:12px;line-height:16px;min-height:16px;color:var(--out);text-align:right;padding-right:3px;font-weight:600}
-.day .ev{font-size:11px;line-height:16px;padding:0 2px 0 3px;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);border-radius:3px;white-space:nowrap;overflow:hidden}
+.day .ev{font-size:11px;line-height:16px;padding:0 2px 0 3px;background:color-mix(in srgb,var(--c) 16%,transparent);border-radius:3px;white-space:nowrap;overflow:hidden}
 .day .more{font-size:11px;color:var(--muted);padding-left:3px}
 .calhead{display:flex;align-items:center;gap:8px;padding:0 10px 10px}
 .calhead .mnav,.prow .mnav{flex:1;min-width:0}
@@ -85,7 +85,8 @@ h2 small{font-size:13px;font-weight:400;color:var(--muted)}
 .wdate b{font-size:17px;font-weight:600;min-width:30px;text-align:center;border-radius:8px;line-height:28px}
 .wrow.today .wdate b{background:var(--add);color:#fff}
 .wbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding-top:4px}
-.wev{display:flex;gap:6px;font-size:14px;line-height:20px;border-left:3px solid var(--c);padding-left:6px;min-width:0}
+.wev{display:flex;gap:6px;font-size:14px;line-height:20px;min-width:0}
+.wev::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);flex:none;align-self:center}
 .wt{color:var(--muted);font-size:13px;flex:none;width:40px}
 .wtt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .wsp{flex:none;color:var(--out);font-weight:600;font-size:14px;padding-top:4px}
@@ -128,7 +129,7 @@ textarea.fin{font:inherit;font-size:16px;color:var(--fg);min-height:96px;resize:
 .rep{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .rep .chip{padding:8px 0;font-size:14px}
 .col0{display:flex;flex-direction:column;gap:12px}
-.evbar{width:4px;align-self:stretch;border-radius:2px;flex:none}
+.evbar{width:10px;height:10px;border-radius:50%;flex:none}
 .fin{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .x.armed{width:auto;padding:0 8px;color:var(--out);font-size:13px}
 .sum{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}
@@ -298,7 +299,7 @@ function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){co
 function s(t,a){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?').slice(0,1));
 
-const BUILD='20261205103254';
+const BUILD='20261205103349';
 /* 自動更新：每次開啟或回到前景時檢查新版，有新版就以新網址重新載入（避開 iPhone 主畫面快取） */
 async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/BUILD\s*=\s*'(\d+)'/);
   if(m&&m[1]!==BUILD&&!sessionStorage.getItem('upd-'+m[1])){sessionStorage.setItem('upd-'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
