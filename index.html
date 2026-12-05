@@ -330,7 +330,7 @@ function evRow(e,rec){const c=rec.cals[e.cal];let arm=0;
   return h('div',{class:'row'+(isDone(e)?' done':'')},chkBtn(e),h('span',{class:'evbar',style:'background:'+((c&&c.color)||'var(--accent)')}),
     h('div',{class:'mid'},evHref(e)?h('a',{class:'elink',href:evHref(e),target:'_blank',rel:'noopener'},h('span',null,e.title),h('i',null,'↗')):h('span',null,e.title),h('small',null,when+(c?'・'+calName(c):'')+(e.link?'・看圖表':''))),del);}
 function syncSel(){const [y,m]=S.ym,t=new Date();S.sel=(t.getFullYear()===y&&t.getMonth()===m)?TODAY:ymd(new Date(y,m,1))}
-const MODES=[['day','單日檢視'],['week','單週檢視'],['month','整月檢視']];
+const MODES=[['day','日'],['week','週'],['month','月']];
 try{const v=localStorage.getItem('ledger-calmode');if(v)S.calMode=v}catch(e){}
 if(!S.calMode)S.calMode='month';
 function setMode(k){S.calMode=k;try{localStorage.setItem('ledger-calmode',k)}catch(e){}render()}
