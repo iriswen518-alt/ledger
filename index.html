@@ -66,6 +66,9 @@ h2 small{font-size:13px;font-weight:400;color:var(--muted)}
 .calhead{display:flex;flex-direction:column;gap:10px;padding:0 10px 10px}
 .wrow{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-top:1px solid var(--line);width:100%;text-align:left}
 .wrow.today{background:var(--accent-soft)}
+.wsp{text-align:right;display:flex;flex-direction:column;align-items:flex-end}
+.wsp small{font-size:12px;font-weight:400;color:var(--muted)}
+.day .cum{font-size:11px;line-height:14px;min-height:14px;color:var(--muted);text-align:right;padding-right:3px}
 .wdate{width:40px;flex:none;display:flex;flex-direction:column;align-items:center}
 .wdate small{font-size:12px;color:var(--muted)}
 .wdate b{font-size:17px;font-weight:600;min-width:30px;text-align:center;border-radius:8px;line-height:28px}
@@ -344,6 +347,7 @@ function goToday(){S.sel=TODAY;const d=new Date();S.ym=[d.getFullYear(),d.getMon
 function stepNav(label,n){return h('div',{class:'mnav'},h('button',{'aria-label':'上一段',onclick(){shiftSel(-n)}},'‹'),
   h('b',null,h('button',{title:'回到今天',onclick:goToday},label)),h('button',{'aria-label':'下一段',onclick(){shiftSel(n)}},'›'))}
 function evFor(k){const d=new Date(k+'T00:00'),rec=evMonth(d.getFullYear(),d.getMonth());return{list:rec.byDay[k]||[],rec}}
+function cumOut(k){const pre=k.slice(0,8);let c=0;for(const t of S.tx)if(t.type==='out'&&t.date&&t.date.startsWith(pre)&&t.date<=k)c+=+t.amount||0;return c}
 function txByDay(){const m={};for(const t of S.tx)(m[t.date]=m[t.date]||[]).push(t);return m}
 function sumPanel(label,arr){const o=total(arr,'out'),n=total(arr,'in');
   return h('div',{class:'panel sum'},h('div',null,h('small',null,label+'支出'),h('b',{class:'out'},fmt(o))),
@@ -370,7 +374,7 @@ function viewBook(){const byDay=txByDay();
         h('div',{class:'wdate'},h('small',null,WD[d.getDay()]),h('b',null,d.getDate())),
         h('div',{class:'wbody'},evs.length?evs.map(e=>h('div',{class:'wev'+(isDone(e)?' wdone':''),style:'--c:'+((rec.cals[e.cal]||{}).color||'#2f4e86')},chkBtn(e,true),h('span',{class:'wt'},e.allDay?'整天':e.start.slice(11,16)),evHref(e)?h('a',{class:'wtt elink',href:evHref(e),target:'_blank',rel:'noopener',onclick(ev){ev.stopPropagation()}},h('span',null,e.title),h('i',null,'↗')):h('span',{class:'wtt'},e.title)))
           :h('span',{class:'empty'},rec.status==='loading'?'讀取中…':'沒有行程')),
-        h('div',{class:'wsp'},sp?fmt(sp):''));});
+        h('div',{class:'wsp'},h('div',null,sp?fmt(sp):'0'),(()=>{const c=k<=TODAY?cumOut(k):0;return c?h('small',null,(d.getMonth()+1)+'月 '+fmt(c)):null})()));});
     return [h('div',{class:'panel calp'},h('div',{class:'calhead'},modeChips(),stepNav((ws.getMonth()+1)+'/'+ws.getDate()+' – '+(we.getMonth()+1)+'/'+we.getDate(),7)),h('div',null,rows)),
       dayTotals(byDay),sumPanel('本週',wk)];}
   const [y,m]=S.ym,mt=monthTx(y,m),ev=evMonth(y,m);
@@ -380,7 +384,7 @@ function viewBook(){const byDay=txByDay();
   for(let i=0;i<weeks*7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=ymd(d),list=byDay[k]||[],evs=visEv(ev.byDay[k]||[]),sp=total(list,'out');
     const cls='day'+(d.getMonth()!==m?' other':'')+(k===TODAY?' today':'')+(k===S.sel?' sel':'');
     cal.append(h('div',{class:cls,role:'button',tabindex:'0',onkeydown(ev){if(ev.key==='Enter')ev.currentTarget.click()},'aria-label':k+(sp?' 花費 '+sp:''),onclick(){S.sel=k;if(d.getMonth()!==m)S.ym=[d.getFullYear(),d.getMonth()];render()}},
-      h('span',{class:'dn'},d.getDate()),h('span',{class:'sp'},sp?fmt(sp):''),
+      h('span',{class:'dn'},d.getDate()),h('span',{class:'sp'},sp?fmt(sp):''),(()=>{const c=d.getMonth()===m&&k<=TODAY?cumOut(k):0;return h('span',{class:'cum'},c?fmt(c):'')})(),
       evs.map(e=>h('span',{class:'ev'+(isDone(e)?' edone':''),style:'--c:'+((ev.cals[e.cal]||{}).color||'#2f4e86')},chkBtn(e,'xs'),h('span',{class:'evt'},e.title)))));}
   return [h('div',{class:'panel calp'},h('div',{class:'calhead'},modeChips(),monthNav()),cal),dayTotals(byDay),sumPanel('本月',mt),...dayPanels(byDay)];}
 
