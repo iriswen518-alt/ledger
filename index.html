@@ -359,8 +359,7 @@ function viewBook(){const byDay=txByDay();
     const cls='day'+(d.getMonth()!==m?' other':'')+(k===TODAY?' today':'')+(k===S.sel?' sel':'');
     cal.append(h('button',{class:cls,'aria-label':k+(sp?' 花費 '+sp:''),onclick(){S.sel=k;if(d.getMonth()!==m)S.ym=[d.getFullYear(),d.getMonth()];render()}},
       h('span',{class:'dn'},d.getDate()),h('span',{class:'sp'},sp?fmt(sp):''),
-      evs.slice(0,2).map(e=>h('span',{class:'ev',style:'--c:'+((ev.cals[e.cal]||{}).color||'#2f4e86')},e.title)),
-      evs.length>2?h('span',{class:'more'},'+'+(evs.length-2)):null));}
+      evs.map(e=>h('span',{class:'ev',style:'--c:'+((ev.cals[e.cal]||{}).color||'#2f4e86')},e.title))));}
   return [h('div',{class:'panel calp'},h('div',{class:'calhead'},modeChips(),monthNav()),cal),sumPanel('本月',mt),...dayPanels(byDay)];}
 
 let clearArm=0;
