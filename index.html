@@ -343,7 +343,7 @@ function evMonth(y,m,set){const key=(set?set+':':'')+y+'-'+pad(m+1);if(EV[key])r
     for(const e of j.events||[]){const s0=e.start.slice(0,10);let last=e.end?e.end.slice(0,10):s0;
       if(e.allDay){const t=new Date(last+'T00:00');t.setDate(t.getDate()-1);last=ymd(t)}if(last<s0)last=s0;if(!e.allDay&&e.end&&(new Date(e.end)-new Date(e.start))<864e5)last=s0;
       for(let d=new Date(s0+'T00:00'),n=0;ymd(d)<=last&&n<62;d.setDate(d.getDate()+1),n++)(rec.byDay[ymd(d)]=rec.byDay[ymd(d)]||[]).push(e);}
-    for(const k in rec.byDay)rec.byDay[k].sort((a,b)=>(b.allDay-a.allDay)||a.start.localeCompare(b.start));
+    for(const k in rec.byDay)rec.byDay[k].sort((a,b)=>(!!a.yearly-!!b.yearly)||(b.allDay-a.allDay)||a.start.localeCompare(b.start));
     rec.status='ok';render();}).catch(e=>{rec.status='err';rec.err=(e&&e.code)||'連線問題';render();});
   return rec;}
 const evHref=e=>null;
