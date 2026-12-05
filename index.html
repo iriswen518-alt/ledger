@@ -111,6 +111,12 @@ h2 small{font-size:13px;font-weight:400;color:var(--muted)}
 .mpick button{padding:10px 0;border-radius:10px;background:var(--bg);font-size:15px;border:2px solid transparent}
 .mpick button.on{color:#fff}
 textarea.fin{font:inherit;font-size:16px;color:var(--fg);min-height:96px;resize:vertical}
+.ttl{font-size:18px}
+.sw{display:flex;align-items:center;gap:8px;font-size:15px}
+.sw input{width:20px;height:20px;accent-color:var(--accent)}
+.rep{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.rep .chip{padding:8px 0;font-size:14px}
+.col0{display:flex;flex-direction:column;gap:12px}
 .evbar{width:4px;align-self:stretch;border-radius:2px;flex:none}
 .fin{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .x.armed{width:auto;padding:0 8px;color:var(--out);font-size:13px}
@@ -227,15 +233,23 @@ textarea.fin{font:inherit;font-size:16px;color:var(--fg);min-height:96px;resize:
 </div>
 
 <div class="shade" id="evShade" hidden>
-  <form class="sheet" id="evForm" aria-label="新增行程">
-    <h2>新增行程</h2>
-    <input id="eTitle" class="fin" placeholder="行程名稱，例如：家庭聚餐" autocomplete="off" aria-label="行程名稱">
-    <div class="f2"><input id="eDate" type="date" aria-label="日期"><input id="eTime" type="time" aria-label="開始時間"></div>
+  <form class="sheet" id="evForm" aria-label="行程">
+    <h2 id="eHead">新增行程</h2>
+    <input id="eTitle" class="fin ttl" autocomplete="off" aria-label="標題">
+    <label class="sw"><input type="checkbox" id="eAll"><span>整天</span></label>
+    <div class="lbl">開始</div>
+    <div class="f2"><input id="eDate" type="date" aria-label="開始日期"><input id="eTime" type="time" aria-label="開始時間"></div>
+    <div class="lbl">結束</div>
+    <div class="f2"><input id="eEndDate" type="date" aria-label="結束日期"><input id="eEndTime" type="time" aria-label="結束時間"></div>
+    <div id="eRepWrap" class="col0"><div class="lbl">重複</div><div class="rep" id="eRep"></div></div>
     <div class="lbl">類型</div>
     <div class="chips" id="eCol"></div>
-    <div class="lbl">時間不填就是整天行程。會加到你的 Google 主要行事曆。</div>
+    <div class="lbl">地點</div>
+    <input id="eLoc" class="fin" autocomplete="off" aria-label="地點">
+    <div class="lbl">說明</div>
+    <textarea id="eDesc" class="fin" aria-label="說明"></textarea>
     <div class="err" id="eErr"></div>
-    <div class="acts"><button type="button" class="btn ghost" id="eCancel">取消返回</button><button type="submit" class="btn" id="eSave">加入行程</button></div>
+    <div class="acts"><button type="button" class="btn warn" id="eDel">刪除行程</button><button type="button" class="btn ghost" id="eCancel">取消返回</button><button type="submit" class="btn" id="eSave">儲存行程</button></div>
   </form>
 </div>
 
@@ -361,7 +375,7 @@ function evRow(e,rec){const c=rec.cals[e.cal];let arm=0;
     call('DELETE','/cal?cal='+encodeURIComponent(e.cal)+'&id='+encodeURIComponent(e.id)).then(({j})=>{if(j.error)throw{code:j.error};clearEv();render()}).catch(()=>{S.note='刪除行程失敗，請稍後再試';render()});}},'✕'):null;
   const when=e.allDay?'整天':e.start.slice(11,16)+(e.end?'–'+e.end.slice(11,16):'');
   return h('div',{class:'row'+(isDone(e)?' done':'')},chkBtn(e),h('span',{class:'evbar',style:'background:'+evColor(e,rec)}),
-    h('div',{class:'mid'},evHref(e)?h('a',{class:'elink',href:evHref(e),target:'_blank',rel:'noopener'},h('span',null,e.title),h('i',null,'↗')):h('span',null,e.title),h('small',null,when+(c?'・'+calName(c):''))),del);}
+    h('div',{class:'mid',style:c&&c.write?'cursor:pointer':null,onclick:c&&c.write?()=>openEv(e):null},evHref(e)?h('a',{class:'elink',href:evHref(e),target:'_blank',rel:'noopener'},h('span',null,e.title),h('i',null,'↗')):h('span',null,e.title),h('small',null,when+(e.loc?'・'+e.loc:'')+(c?'・'+calName(c):''))),del);}
 function syncSel(){const [y,m]=S.ym,t=new Date();S.sel=(t.getFullYear()===y&&t.getMonth()===m)?TODAY:ymd(new Date(y,m,1))}
 const MODES=[['day','日'],['week','週'],['month','月']];
 try{const v=localStorage.getItem('ledger-calmode');if(v)S.calMode=v}catch(e){}
@@ -559,19 +573,44 @@ derive();S.loading=!S.tx.length;render();load();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!pending&&!S.locked){clearEv();load()}});
 const evShade=document.getElementById('evShade'),eErr=document.getElementById('eErr'),eSave=document.getElementById('eSave');
 const ECOLS=[['11','重要','#d50000'],['5','生活','#f6bf26'],['9','工作','#3f51b5']];let eColor='9';
-function paintECol(){document.getElementById('eCol').replaceChildren(...ECOLS.map(([id,l,c])=>h('button',{type:'button',class:'chip'+(eColor===id?' on':''),style:eColor===id?'background:'+c+';color:'+(id==='5'?'#1c2733':'#fff'):'box-shadow:inset 0 0 0 2px '+c,onclick(){eColor=id;paintECol()}},l)))}
-function openEv(){eColor='9';paintECol();document.getElementById('eTitle').value='';document.getElementById('eDate').value=S.sel;document.getElementById('eTime').value='';eErr.textContent='';evShade.hidden=false;setTimeout(()=>document.getElementById('eTitle').focus(),50)}
-document.getElementById('eCancel').addEventListener('click',()=>{evShade.hidden=true});
+const REPS=[['','不重複'],['daily','每天'],['weekly','每週'],['monthly','每月'],['yearly','每年']];let eRep='',EE=null,eDelArm=0;
+const $=id=>document.getElementById(id);
+function paintECol(){$('eCol').replaceChildren(...ECOLS.map(([id,l,c])=>h('button',{type:'button',class:'chip'+(eColor===id?' on':''),style:eColor===id?'background:'+c+';color:'+(id==='5'?'#1c2733':'#fff'):'box-shadow:inset 0 0 0 2px '+c,onclick(){eColor=id;paintECol()}},l)))}
+function paintRep(){$('eRep').replaceChildren(...REPS.map(([k,l])=>h('button',{type:'button',class:'chip'+(eRep===k?' on':''),onclick(){eRep=k;paintRep()}},l)))}
+function syncAll(){const a=$('eAll').checked;$('eTime').hidden=a;$('eEndTime').hidden=a}
+const plus1=t=>{const hh=+t.slice(0,2);return hh>=23?'23:59':pad(hh+1)+t.slice(2)};
+$('eAll').addEventListener('change',syncAll);
+$('eDate').addEventListener('change',()=>{if(!$('eEndDate').value||$('eEndDate').value<$('eDate').value)$('eEndDate').value=$('eDate').value});
+$('eTime').addEventListener('change',()=>{const t=$('eTime').value;if(t&&$('eEndDate').value===$('eDate').value&&(!$('eEndTime').value||$('eEndTime').value<=t))$('eEndTime').value=plus1(t)});
+function openEv(x){const ev=x&&x.id&&x.cal?x:null;EE=ev?{cal:ev.cal,id:ev.id}:null;
+  $('eHead').textContent=ev?'編輯行程':'新增行程';$('eTitle').value=ev?ev.title:'';
+  if(ev){const sd=ev.start.slice(0,10);let ed=(ev.end||ev.start).slice(0,10);
+    if(ev.allDay&&ev.end){const t=new Date(ed+'T00:00');t.setDate(t.getDate()-1);ed=ymd(t)}if(ed<sd)ed=sd;
+    $('eAll').checked=ev.allDay;$('eDate').value=sd;$('eEndDate').value=ed;
+    $('eTime').value=ev.allDay?'':ev.start.slice(11,16);$('eEndTime').value=ev.allDay||!ev.end?'':ev.end.slice(11,16);}
+  else{const n=new Date(),st=pad(Math.min(23,n.getHours()+1))+':00';$('eAll').checked=false;$('eDate').value=S.sel;$('eEndDate').value=S.sel;$('eTime').value=st;$('eEndTime').value=plus1(st);}
+  $('eLoc').value=ev?ev.loc||'':'';$('eDesc').value=ev?ev.desc||'':'';
+  eColor=ev?(['11','5','9'].includes(ev.color)?ev.color:null):'9';eRep='';$('eRepWrap').hidden=!!ev;
+  $('eDel').hidden=!ev;eDelArm=0;$('eDel').textContent='刪除行程';
+  paintECol();paintRep();syncAll();eErr.textContent='';evShade.hidden=false;if(!ev)setTimeout(()=>$('eTitle').focus(),50);}
+$('eCancel').addEventListener('click',()=>{evShade.hidden=true});
 evShade.addEventListener('click',e=>{if(e.target===evShade)evShade.hidden=true});
 addEventListener('keydown',e=>{if(e.key==='Escape')evShade.hidden=true});
-document.getElementById('evForm').addEventListener('submit',async e=>{e.preventDefault();
-  const title=document.getElementById('eTitle').value.trim(),date=document.getElementById('eDate').value,time=document.getElementById('eTime').value;
-  if(!title){eErr.textContent='請輸入行程名稱';return}if(!date){eErr.textContent='請選擇日期';return}
-  eSave.disabled=true;eSave.textContent='加入中…';
-  try{const {j}=await call('POST','/cal',{title,date,time,colorId:eColor});if(j.error)throw{code:j.error};
+$('eDel').addEventListener('click',async()=>{if(!EE)return;
+  if(!eDelArm){eDelArm=1;$('eDel').textContent='確定刪除';setTimeout(()=>{eDelArm=0;$('eDel').textContent='刪除行程'},3000);return}
+  try{const {j}=await call('DELETE','/cal?cal='+encodeURIComponent(EE.cal)+'&id='+encodeURIComponent(EE.id));if(j.error)throw{code:j.error};evShade.hidden=true;clearEv();render()}
+  catch(x){eErr.textContent='刪除失敗（'+((x&&x.code)||'連線問題')+'）'}});
+$('evForm').addEventListener('submit',async e=>{e.preventDefault();
+  const title=$('eTitle').value.trim(),allDay=$('eAll').checked,date=$('eDate').value,endDate=$('eEndDate').value||date,time=$('eTime').value,endTime=$('eEndTime').value;
+  if(!title){eErr.textContent='請輸入標題';return}if(!date){eErr.textContent='請選擇開始日期';return}
+  if(!allDay&&!time){eErr.textContent='請選擇開始時間，或勾選「整天」';return}
+  if(endDate<date){eErr.textContent='結束日期不能早於開始日期';return}
+  const body={title,allDay,date,endDate,time,endTime,repeat:eRep,colorId:eColor,location:$('eLoc').value.trim(),description:$('eDesc').value.trim()};
+  eSave.disabled=true;eSave.textContent='儲存中…';
+  try{const {j}=EE?await call('PATCH','/cal?cal='+encodeURIComponent(EE.cal)+'&id='+encodeURIComponent(EE.id),body):await call('POST','/cal',body);if(j.error)throw{code:j.error};
     evShade.hidden=true;clearEv();S.sel=date;const d=new Date(date+'T00:00');S.ym=[d.getFullYear(),d.getMonth()];render();}
-  catch(x){eErr.textContent='加入失敗（'+((x&&x.code)||'連線問題')+'），請再試一次';}
-  finally{eSave.disabled=false;eSave.textContent='加入行程';}});
+  catch(x){eErr.textContent='儲存失敗（'+((x&&x.code)||'連線問題')+'），請再試一次';}
+  finally{eSave.disabled=false;eSave.textContent='儲存行程';}});
 if(location.hash==='#add'||HP.has('add'))openSheet({});
 const moodShade=document.getElementById('moodShade'),mDel=document.getElementById('mDel');const MF={};let mArm=0;
 function paintMood(){document.getElementById('mPick').replaceChildren(...MOODS.map(md=>h('button',{type:'button',class:MF.mood===md[0]?'on':'',style:MF.mood===md[0]?'background:'+md[2]:'border-color:'+md[2],onclick(){MF.mood=md[0];paintMood()}},md[1])))}
