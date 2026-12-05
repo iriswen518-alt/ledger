@@ -222,6 +222,13 @@ main{padding-block:84px 32px}
 .err{color:var(--out);font-size:14px;min-height:1.2em}
 .acts{display:flex;gap:8px;justify-content:flex-end}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
+/* 2026-12-05 內嵌宜芳資料庫時：選單仿生活群組分頁鈕（等寬圓角鈕、選中深藍） */
+html.embed .tabbar{top:0;bottom:auto;border:0;background:var(--bg);padding:12px max(16px,env(safe-area-inset-left,0px)) 8px}
+html.embed .tabbar .in-bar{gap:6px}
+html.embed .tab{flex-direction:row;justify-content:center;gap:0;font-size:14px;font-weight:500;letter-spacing:1px;padding:8px 0;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--muted)}
+html.embed .tab svg,html.embed .tab.plus .pl{display:none}
+html.embed .tab.on{background:#22365e;border-color:#22365e;color:#fff;font-weight:500}
+html.embed main{padding-block:66px 32px}
 </style>
 </head><body>
 
@@ -298,6 +305,7 @@ main{padding-block:84px 32px}
 </div>
 
 <script>
+try{if(window.self!==window.top)document.documentElement.classList.add('embed')}catch(e){document.documentElement.classList.add('embed')}
 const CATS={out:[['飲食','#E4572E'],['日常用品','#2E86AB'],['交通','#E39B2D'],['電話網路','#7B6CD9'],['服飾','#D6447F'],['孝親','#3BA55C'],['居家','#9A7650'],['醫療','#17A2B8'],['娛樂','#B59A00'],['美容美髮','#C2409B'],['教育','#2B6CB0'],['學習深造','#4C51BF'],['零用錢','#38A169'],['交際應酬','#DD6B20'],['貸款','#9B2C2C'],['保險','#2C7A7B'],['旅遊','#00A3C4'],['轉帳手續費','#718096'],['其他','#7A8696']],
   in:[['薪資','#3BA55C'],['獎金','#2E86AB'],['投資','#E39B2D'],['其他收入','#7A8696']]};
 const ACCTS=['現金','銀行','信用卡'], MEMBERS=['自己','家人','孩子','共同','其他'];
@@ -321,7 +329,7 @@ function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){co
 function s(t,a){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?').slice(0,1));
 
-const BUILD='20261205145904';
+const BUILD='20261205161717';
 /* 自動更新：每次開啟或回到前景時檢查新版，有新版就以新網址重新載入（避開 iPhone 主畫面快取） */
 async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/BUILD\s*=\s*'(\d+)'/);
   if(m&&m[1]!==BUILD&&!sessionStorage.getItem('upd-'+m[1])){sessionStorage.setItem('upd-'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
