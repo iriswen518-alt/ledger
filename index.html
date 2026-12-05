@@ -17,7 +17,10 @@
   --bg:#f2f4f7; --card:#ffffff; --fg:#1c2733; --muted:#5f6b78; --line:#e1e6ed;
   --accent:#2f4e86; --accent-soft:#e5ebf6; --today:#e3eefb; --add:#d9584f; --out:#c8413a; --in:#2b8653;
   --font:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Helvetica Neue",sans-serif;
+  --maxw:560px;
 }
+@media (min-width:900px){:root{--maxw:1080px}}
+@media (min-width:1300px){:root{--maxw:1240px}}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0f141b; --card:#18202a; --fg:#e6ebf2; --muted:#9aa5b3; --line:#2a3442;
   --accent:#8fb0ec; --accent-soft:#1f2c42; --today:#1f2c42; --add:#ee766e; --out:#ff7d74; --in:#5cc489; color-scheme:dark}}
@@ -32,14 +35,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 input{font:inherit;font-size:16px;color:var(--fg)}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--card);border-bottom:1px solid var(--line);
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px}
-.top-in{max-width:560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top-in{max-width:var(--maxw);margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .top h1{font-size:20px;margin:0;font-weight:600}
 .sync{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
 .sync i{width:8px;height:8px;border-radius:50%;background:var(--in);display:inline-block}
 .sync.local i{background:var(--muted)}
 main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
   padding-block:12px calc(96px + env(safe-area-inset-bottom,0px))}
-.col{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.col{max-width:var(--maxw);margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .note{font-size:13px;color:var(--muted);background:var(--accent-soft);padding:8px 12px;border-radius:8px}
 .panel{background:var(--card);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
 h2{font-size:16px;font-weight:600;margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -188,7 +191,7 @@ textarea.fin{font:inherit;font-size:16px;color:var(--fg);min-height:96px;resize:
 .tag{font-size:12px;border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:6px;color:var(--muted)}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);
   padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px));padding-block:6px calc(6px + env(safe-area-inset-bottom,0px))}
-.tabbar .in-bar{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.tabbar .in-bar{max-width:var(--maxw);margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 .tab{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--muted);padding:4px 0}
 .tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tab.on{color:var(--accent);font-weight:600}
@@ -311,7 +314,7 @@ function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){co
 function s(t,a){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?').slice(0,1));
 
-const BUILD='20261205124415';
+const BUILD='20261205145822';
 /* 自動更新：每次開啟或回到前景時檢查新版，有新版就以新網址重新載入（避開 iPhone 主畫面快取） */
 async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/BUILD\s*=\s*'(\d+)'/);
   if(m&&m[1]!==BUILD&&!sessionStorage.getItem('upd-'+m[1])){sessionStorage.setItem('upd-'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
