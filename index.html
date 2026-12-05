@@ -63,6 +63,20 @@ h2 small{font-size:13px;font-weight:400;color:var(--muted)}
 .day .sp{font-size:12px;line-height:16px;min-height:16px;color:var(--out);text-align:right;padding-right:3px;font-weight:600}
 .day .ev{font-size:11px;line-height:16px;padding:0 2px 0 3px;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);border-radius:3px;white-space:nowrap;overflow:hidden}
 .day .more{font-size:11px;color:var(--muted);padding-left:3px}
+.calhead{display:flex;flex-direction:column;gap:10px;padding:0 10px 10px}
+.wrow{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-top:1px solid var(--line);width:100%;text-align:left}
+.wrow.sel{background:var(--accent-soft)}
+.wdate{width:40px;flex:none;display:flex;flex-direction:column;align-items:center}
+.wdate small{font-size:12px;color:var(--muted)}
+.wdate b{font-size:17px;font-weight:600;min-width:30px;text-align:center;border-radius:8px;line-height:28px}
+.wrow.today .wdate b{background:var(--add);color:#fff}
+.wbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding-top:4px}
+.wev{display:flex;gap:6px;font-size:14px;line-height:20px;border-left:3px solid var(--c);padding-left:6px;min-width:0}
+.wt{color:var(--muted);font-size:13px;flex:none;width:40px}
+.wtt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.wsp{flex:none;color:var(--out);font-weight:600;font-size:14px;padding-top:4px}
+.wrow .empty{padding:0;font-size:13px}
+.mnav b button{font:inherit;font-weight:600;width:auto;height:auto;color:var(--fg)}
 .evbar{width:4px;align-self:stretch;border-radius:2px;flex:none}
 .fin{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .x.armed{width:auto;padding:0 8px;color:var(--out);font-size:13px}
@@ -261,9 +275,9 @@ function monthTx(y,m){return S.tx.filter(t=>inMonth(t,y,m))}
 const total=(arr,type)=>arr.filter(t=>t.type===type).reduce((a,t)=>a+(+t.amount||0),0);
 
 function monthNav(){const [y,m]=S.ym;return h('div',{class:'mnav'},
-  h('button',{'aria-label':'上個月',onclick(){S.ym=m?[y,m-1]:[y-1,11];render()}},'‹'),
+  h('button',{'aria-label':'上個月',onclick(){S.ym=m?[y,m-1]:[y-1,11];syncSel();render()}},'‹'),
   h('b',null,y+'年'+(m+1)+'月'),
-  h('button',{'aria-label':'下個月',onclick(){S.ym=m<11?[y,m+1]:[y+1,0];render()}},'›'));}
+  h('button',{'aria-label':'下個月',onclick(){S.ym=m<11?[y,m+1]:[y+1,0];syncSel();render()}},'›'));}
 
 function txRow(t){const out=t.type==='out';return h('button',{class:'row',onclick(){openSheet(t)}},ic(t.type,t.cat),
   h('div',{class:'mid'},h('span',null,t.cat),h('small',null,[t.member||'自己',t.note].filter(Boolean).join('・'))),
@@ -278,7 +292,7 @@ function evMonth(y,m){const key=y+'-'+pad(m+1);if(EV[key])return EV[key];
   call('GET','/cal?from='+ymd(start)+'&to='+ymd(end)).then(({j})=>{if(j.error)throw{code:j.error};
     for(const c of j.calendars||[])rec.cals[c.id]=c;
     for(const e of j.events||[]){const s0=e.start.slice(0,10);let last=e.end?e.end.slice(0,10):s0;
-      if(e.allDay){const t=new Date(last+'T00:00');t.setDate(t.getDate()-1);last=ymd(t)}if(last<s0)last=s0;
+      if(e.allDay){const t=new Date(last+'T00:00');t.setDate(t.getDate()-1);last=ymd(t)}if(last<s0)last=s0;if(!e.allDay&&e.end&&(new Date(e.end)-new Date(e.start))<864e5)last=s0;
       for(let d=new Date(s0+'T00:00'),n=0;ymd(d)<=last&&n<62;d.setDate(d.getDate()+1),n++)(rec.byDay[ymd(d)]=rec.byDay[ymd(d)]||[]).push(e);}
     for(const k in rec.byDay)rec.byDay[k].sort((a,b)=>(b.allDay-a.allDay)||a.start.localeCompare(b.start));
     rec.status='ok';render();}).catch(e=>{rec.status='err';rec.err=(e&&e.code)||'連線問題';render();});
@@ -291,9 +305,42 @@ function evRow(e,rec){const c=rec.cals[e.cal];let arm=0;
   const when=e.allDay?'整天':e.start.slice(11,16)+(e.end?'–'+e.end.slice(11,16):'');
   return h('div',{class:'row'},h('span',{class:'evbar',style:'background:'+((c&&c.color)||'var(--accent)')}),
     h('div',{class:'mid'},h('span',null,e.title),h('small',null,when+(c?'・'+calName(c):''))),del);}
-function viewBook(){const [y,m]=S.ym,mt=monthTx(y,m),ev=evMonth(y,m);
+function syncSel(){const [y,m]=S.ym,t=new Date();S.sel=(t.getFullYear()===y&&t.getMonth()===m)?TODAY:ymd(new Date(y,m,1))}
+const MODES=[['day','單日檢視'],['week','單週檢視'],['month','整月檢視']];
+try{const v=localStorage.getItem('ledger-calmode');if(v)S.calMode=v}catch(e){}
+if(!S.calMode)S.calMode='month';
+function setMode(k){S.calMode=k;try{localStorage.setItem('ledger-calmode',k)}catch(e){}render()}
+function modeChips(){return h('div',{class:'chips'},MODES.map(([k,l])=>h('button',{class:'chip'+(S.calMode===k?' on':''),onclick(){setMode(k)}},l)))}
+function shiftSel(n){const d=new Date(S.sel+'T00:00');d.setDate(d.getDate()+n);S.sel=ymd(d);S.ym=[d.getFullYear(),d.getMonth()];render()}
+function goToday(){S.sel=TODAY;const d=new Date();S.ym=[d.getFullYear(),d.getMonth()];render()}
+function stepNav(label,n){return h('div',{class:'mnav'},h('button',{'aria-label':'上一段',onclick(){shiftSel(-n)}},'‹'),
+  h('b',null,h('button',{title:'回到今天',onclick:goToday},label)),h('button',{'aria-label':'下一段',onclick(){shiftSel(n)}},'›'))}
+function evFor(k){const d=new Date(k+'T00:00'),rec=evMonth(d.getFullYear(),d.getMonth());return{list:rec.byDay[k]||[],rec}}
+function txByDay(){const m={};for(const t of S.tx)(m[t.date]=m[t.date]||[]).push(t);return m}
+function sumPanel(label,arr){const o=total(arr,'out'),n=total(arr,'in');
+  return h('div',{class:'panel sum'},h('div',null,h('small',null,label+'支出'),h('b',{class:'out'},fmt(o))),
+    h('div',null,h('small',null,label+'收入'),h('b',{class:'in'},fmt(n))),h('div',null,h('small',null,label+'結餘'),h('b',null,fmt(n-o))))}
+function dayPanels(byDay){const day=(byDay[S.sel]||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0)),{list:devs,rec}=evFor(S.sel),sd=new Date(S.sel+'T00:00');
+  return [h('div',{class:'panel'},h('h2',null,'當日行程',h('button',{class:'btn ghost small',onclick:openEv},'新增行程')),
+      devs.length?h('div',{class:'rows'},devs.map(e=>evRow(e,rec))):h('div',{class:'empty'},rec.status==='loading'?'讀取 Google 行事曆中…':rec.status==='err'?'Google 行事曆讀取失敗（'+rec.err+'），稍後重新整理再試。':'這天沒有行程。')),
+    h('div',{class:'panel'},h('h2',null,'當日明細',h('small',null,(sd.getMonth()+1)+'月'+sd.getDate()+'日 '+WD[sd.getDay()]+'　支出 '+fmt(total(day,'out'))+(total(day,'in')?'　收入 '+fmt(total(day,'in')):''))),
+      day.length?h('div',{class:'rows'},day.map(txRow)):h('div',{class:'empty'},S.loading?'讀取中…':'這天還沒有紀錄，點下方「記一筆」新增。'))];}
+function viewBook(){const byDay=txByDay();
+  if(S.calMode==='day'){const sd=new Date(S.sel+'T00:00');
+    return [h('div',{class:'panel'},modeChips(),stepNav((sd.getMonth()+1)+'月'+sd.getDate()+'日 '+WD[sd.getDay()],1)),
+      sumPanel('當日',byDay[S.sel]||[]),...dayPanels(byDay)];}
+  if(S.calMode==='week'){const sd=new Date(S.sel+'T00:00'),ws=new Date(sd);ws.setDate(sd.getDate()-sd.getDay());
+    const days=[...Array(7)].map((_,i)=>{const d=new Date(ws);d.setDate(ws.getDate()+i);return d}),we=days[6];
+    const wk=[];const rows=days.map(d=>{const k=ymd(d),{list:evs,rec}=evFor(k),txs=byDay[k]||[],sp=total(txs,'out');wk.push(...txs);
+      return h('button',{class:'wrow'+(k===TODAY?' today':'')+(k===S.sel?' sel':''),onclick(){S.sel=k;S.ym=[d.getFullYear(),d.getMonth()];setMode('day')}},
+        h('div',{class:'wdate'},h('small',null,WD[d.getDay()]),h('b',null,d.getDate())),
+        h('div',{class:'wbody'},evs.length?evs.map(e=>h('div',{class:'wev',style:'--c:'+((rec.cals[e.cal]||{}).color||'#2f4e86')},h('span',{class:'wt'},e.allDay?'整天':e.start.slice(11,16)),h('span',{class:'wtt'},e.title)))
+          :h('span',{class:'empty'},rec.status==='loading'?'讀取中…':'沒有行程')),
+        h('div',{class:'wsp'},sp?fmt(sp):''));});
+    return [h('div',{class:'panel calp'},h('div',{class:'calhead'},modeChips(),stepNav((ws.getMonth()+1)+'/'+ws.getDate()+' – '+(we.getMonth()+1)+'/'+we.getDate(),7)),h('div',null,rows)),
+      sumPanel('本週',wk)];}
+  const [y,m]=S.ym,mt=monthTx(y,m),ev=evMonth(y,m);
   const first=new Date(y,m,1),start=new Date(y,m,1-first.getDay());
-  const byDay={};for(const t of S.tx){(byDay[t.date]=byDay[t.date]||[]).push(t)}
   const cal=h('div',{class:'cal'},WD.map(w=>h('div',{class:'wd'},w.slice(1))));
   const weeks=Math.ceil((first.getDay()+new Date(y,m+1,0).getDate())/7);
   for(let i=0;i<weeks*7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=ymd(d),list=byDay[k]||[],evs=ev.byDay[k]||[],sp=total(list,'out');
@@ -302,16 +349,7 @@ function viewBook(){const [y,m]=S.ym,mt=monthTx(y,m),ev=evMonth(y,m);
       h('span',{class:'dn'},d.getDate()),h('span',{class:'sp'},sp?fmt(sp):''),
       evs.slice(0,2).map(e=>h('span',{class:'ev',style:'--c:'+((ev.cals[e.cal]||{}).color||'#2f4e86')},e.title)),
       evs.length>2?h('span',{class:'more'},'+'+(evs.length-2)):null));}
-  const o=total(mt,'out'),n=total(mt,'in');
-  const day=(byDay[S.sel]||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0)),devs=ev.byDay[S.sel]||[];
-  const sd=new Date(S.sel+'T00:00');
-  return [h('div',{class:'panel calp'},monthNav(),cal),
-    h('div',{class:'panel sum'},h('div',null,h('small',null,'本月支出'),h('b',{class:'out'},fmt(o))),
-      h('div',null,h('small',null,'本月收入'),h('b',{class:'in'},fmt(n))),h('div',null,h('small',null,'本月結餘'),h('b',null,fmt(n-o)))),
-    h('div',{class:'panel'},h('h2',null,'當日行程',h('button',{class:'btn ghost small',onclick:openEv},'新增行程')),
-      devs.length?h('div',{class:'rows'},devs.map(e=>evRow(e,ev))):h('div',{class:'empty'},ev.status==='loading'?'讀取 Google 行事曆中…':ev.status==='err'?'Google 行事曆讀取失敗（'+ev.err+'），稍後重新整理再試。':'這天沒有行程。')),
-    h('div',{class:'panel'},h('h2',null,'當日明細',h('small',null,(sd.getMonth()+1)+'月'+sd.getDate()+'日 '+WD[sd.getDay()]+'　支出 '+fmt(total(day,'out'))+(total(day,'in')?'　收入 '+fmt(total(day,'in')):''))),
-      day.length?h('div',{class:'rows'},day.map(txRow)):h('div',{class:'empty'},S.loading?'讀取中…':'這天還沒有紀錄，點下方「記一筆」新增。'))];}
+  return [h('div',{class:'panel calp'},h('div',{class:'calhead'},modeChips(),monthNav()),cal),sumPanel('本月',mt),...dayPanels(byDay)];}
 
 let clearArm=0;
 function viewShop(){const todo=S.shop.filter(x=>!x.done).sort((a,b)=>(b.ts||0)-(a.ts||0)),done=S.shop.filter(x=>x.done).sort((a,b)=>(b.doneTs||0)-(a.doneTs||0));
