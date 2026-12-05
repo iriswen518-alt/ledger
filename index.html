@@ -178,7 +178,7 @@ textarea.fin{font:inherit;font-size:16px;color:var(--fg);min-height:96px;resize:
 .legend span{display:flex;align-items:center;gap:8px}
 .legend i{width:10px;height:10px;border-radius:50%;flex:none}
 .tbl{width:100%;border-collapse:collapse;font-size:15px}
-.tbl td{padding:8px 4px;border-top:1px solid var(--line)}
+.tbl td{padding:7px 4px}
 .tbl td.r{text-align:right}
 .tbl td.n{color:var(--muted);width:24px}
 .bar-sw{width:4px;height:20px;border-radius:2px;display:inline-block;vertical-align:middle;margin-right:8px}
@@ -311,7 +311,7 @@ function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){co
 function s(t,a){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?').slice(0,1));
 
-const BUILD='20261205124326';
+const BUILD='20261205124415';
 /* 自動更新：每次開啟或回到前景時檢查新版，有新版就以新網址重新載入（避開 iPhone 主畫面快取） */
 async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/BUILD\s*=\s*'(\d+)'/);
   if(m&&m[1]!==BUILD&&!sessionStorage.getItem('upd-'+m[1])){sessionStorage.setItem('upd-'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
