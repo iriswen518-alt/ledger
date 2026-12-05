@@ -48,17 +48,24 @@ h2 small{font-size:13px;font-weight:400;color:var(--muted)}
 .mnav b{font-size:18px;font-weight:600}
 .mnav button{width:40px;height:36px;border-radius:8px;color:var(--muted)}
 .mnav button:hover{background:var(--accent-soft)}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;row-gap:2px}
-.cal .wd{font-size:13px;color:var(--muted);padding-bottom:4px}
-.day{height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px;font-size:16px}
-.day.other{color:var(--muted);opacity:.5}
-.day.today span{color:var(--accent);font-weight:600}
-.day.sel{background:var(--accent);}
-.day.sel span{color:var(--card)}
-.dots{display:flex;gap:3px;height:5px}
-.dots i{width:5px;height:5px;border-radius:50%}
-.dots .o{background:var(--out)} .dots .n{background:var(--in)}
-.day.sel .dots i{background:var(--card)}
+.col>.col{width:100%}
+.calp{padding:10px 0 0;overflow:hidden}
+.calp .mnav{padding:0 10px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal .wd{font-size:13px;color:var(--muted);padding:6px 0;text-align:center}
+.day{min-height:92px;display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:4px 2px 6px;border-top:1px solid var(--line);text-align:left;min-width:0}
+.day+.day{border-left:1px solid var(--line)}
+.day:nth-child(7n+1){border-left:0}
+.day .dn{align-self:flex-end;font-size:14px;min-width:22px;text-align:center;border-radius:6px;line-height:20px}
+.day.today .dn{background:var(--add);color:#fff;font-weight:600}
+.day.sel{background:var(--accent-soft)}
+.day.other{opacity:.45}
+.day .sp{font-size:12px;line-height:16px;min-height:16px;color:var(--out);text-align:right;padding-right:3px;font-weight:600}
+.day .ev{font-size:11px;line-height:16px;padding:0 2px 0 3px;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);border-radius:3px;white-space:nowrap;overflow:hidden}
+.day .more{font-size:11px;color:var(--muted);padding-left:3px}
+.evbar{width:4px;align-self:stretch;border-radius:2px;flex:none}
+.fin{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.x.armed{width:auto;padding:0 8px;color:var(--out);font-size:13px}
 .sum{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}
 .sum div{display:flex;flex-direction:column}
 .sum small{font-size:13px;color:var(--muted)}
@@ -171,6 +178,17 @@ h2 small{font-size:13px;font-weight:400;color:var(--muted)}
   </form>
 </div>
 
+<div class="shade" id="evShade" hidden>
+  <form class="sheet" id="evForm" aria-label="新增行程">
+    <h2>新增行程</h2>
+    <input id="eTitle" class="fin" placeholder="行程名稱，例如：家庭聚餐" autocomplete="off" aria-label="行程名稱">
+    <div class="f2"><input id="eDate" type="date" aria-label="日期"><input id="eTime" type="time" aria-label="開始時間"></div>
+    <div class="lbl">時間不填就是整天行程。會加到你的 Google 主要行事曆。</div>
+    <div class="err" id="eErr"></div>
+    <div class="acts"><button type="button" class="btn ghost" id="eCancel">取消返回</button><button type="submit" class="btn" id="eSave">加入行程</button></div>
+  </form>
+</div>
+
 <script>
 const CATS={out:[['飲食','#E4572E'],['日常用品','#2E86AB'],['交通','#E39B2D'],['電話網路','#7B6CD9'],['服飾','#D6447F'],['孝親','#3BA55C'],['居家','#9A7650'],['醫療','#17A2B8'],['娛樂','#B59A00'],['美容美髮','#C2409B'],['教育','#2B6CB0'],['學習深造','#4C51BF'],['零用錢','#38A169'],['交際應酬','#DD6B20'],['貸款','#9B2C2C'],['保險','#2C7A7B'],['旅遊','#00A3C4'],['轉帳手續費','#718096'],['其他','#7A8696']],
   in:[['薪資','#3BA55C'],['獎金','#2E86AB'],['投資','#E39B2D'],['其他收入','#7A8696']]};
@@ -251,21 +269,47 @@ function txRow(t){const out=t.type==='out';return h('button',{class:'row',onclic
   h('div',{class:'mid'},h('span',null,t.cat),h('small',null,[t.member||'自己',t.note].filter(Boolean).join('・'))),
   h('div',{class:'amt'},h('span',{class:out?'':'in'},(out?'':'+')+fmt(t.amount)),h('small',null,t.account||'現金')));}
 
-function viewBook(){const [y,m]=S.ym,mt=monthTx(y,m);
+/* Google 行事曆（經 Worker）：每月一次讀取可見範圍 */
+const EV={};
+function clearEv(){for(const k in EV)delete EV[k]}
+function evMonth(y,m){const key=y+'-'+pad(m+1);if(EV[key])return EV[key];
+  const first=new Date(y,m,1),start=new Date(y,m,1-first.getDay()),end=new Date(start);end.setDate(start.getDate()+41);
+  const rec=EV[key]={status:'loading',byDay:{},cals:{}};if(!KEY||S.locked)return rec;
+  call('GET','/cal?from='+ymd(start)+'&to='+ymd(end)).then(({j})=>{if(j.error)throw{code:j.error};
+    for(const c of j.calendars||[])rec.cals[c.id]=c;
+    for(const e of j.events||[]){const s0=e.start.slice(0,10);let last=e.end?e.end.slice(0,10):s0;
+      if(e.allDay){const t=new Date(last+'T00:00');t.setDate(t.getDate()-1);last=ymd(t)}if(last<s0)last=s0;
+      for(let d=new Date(s0+'T00:00'),n=0;ymd(d)<=last&&n<62;d.setDate(d.getDate()+1),n++)(rec.byDay[ymd(d)]=rec.byDay[ymd(d)]||[]).push(e);}
+    for(const k in rec.byDay)rec.byDay[k].sort((a,b)=>(b.allDay-a.allDay)||a.start.localeCompare(b.start));
+    rec.status='ok';render();}).catch(e=>{rec.status='err';rec.err=(e&&e.code)||'連線問題';render();});
+  return rec;}
+const calName=c=>c?(c.primary?'我的行事曆':c.name):'';
+function evRow(e,rec){const c=rec.cals[e.cal];let arm=0;
+  const del=c&&c.write?h('button',{class:'x','aria-label':'刪除行程',onclick(){
+    if(!arm){arm=1;del.textContent='確定刪除';del.classList.add('armed');setTimeout(()=>{arm=0;del.textContent='✕';del.classList.remove('armed')},3000);return}
+    call('DELETE','/cal?cal='+encodeURIComponent(e.cal)+'&id='+encodeURIComponent(e.id)).then(({j})=>{if(j.error)throw{code:j.error};clearEv();render()}).catch(()=>{S.note='刪除行程失敗，請稍後再試';render()});}},'✕'):null;
+  const when=e.allDay?'整天':e.start.slice(11,16)+(e.end?'–'+e.end.slice(11,16):'');
+  return h('div',{class:'row'},h('span',{class:'evbar',style:'background:'+((c&&c.color)||'var(--accent)')}),
+    h('div',{class:'mid'},h('span',null,e.title),h('small',null,when+(c?'・'+calName(c):''))),del);}
+function viewBook(){const [y,m]=S.ym,mt=monthTx(y,m),ev=evMonth(y,m);
   const first=new Date(y,m,1),start=new Date(y,m,1-first.getDay());
   const byDay={};for(const t of S.tx){(byDay[t.date]=byDay[t.date]||[]).push(t)}
-  const cal=h('div',{class:'cal'},WD.map(w=>h('div',{class:'wd'},w)));
+  const cal=h('div',{class:'cal'},WD.map(w=>h('div',{class:'wd'},w.slice(1))));
   const weeks=Math.ceil((first.getDay()+new Date(y,m+1,0).getDate())/7);
-  for(let i=0;i<weeks*7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=ymd(d),list=byDay[k]||[];
+  for(let i=0;i<weeks*7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=ymd(d),list=byDay[k]||[],evs=ev.byDay[k]||[],sp=total(list,'out');
     const cls='day'+(d.getMonth()!==m?' other':'')+(k===TODAY?' today':'')+(k===S.sel?' sel':'');
-    cal.append(h('button',{class:cls,'aria-label':k,onclick(){S.sel=k;if(d.getMonth()!==m)S.ym=[d.getFullYear(),d.getMonth()];render()}},
-      h('span',null,d.getDate()),h('div',{class:'dots'},list.some(t=>t.type==='out')&&h('i',{class:'o'}),list.some(t=>t.type==='in')&&h('i',{class:'n'}))));}
+    cal.append(h('button',{class:cls,'aria-label':k+(sp?' 花費 '+sp:''),onclick(){S.sel=k;if(d.getMonth()!==m)S.ym=[d.getFullYear(),d.getMonth()];render()}},
+      h('span',{class:'dn'},d.getDate()),h('span',{class:'sp'},sp?fmt(sp):''),
+      evs.slice(0,2).map(e=>h('span',{class:'ev',style:'--c:'+((ev.cals[e.cal]||{}).color||'#2f4e86')},e.title)),
+      evs.length>2?h('span',{class:'more'},'+'+(evs.length-2)):null));}
   const o=total(mt,'out'),n=total(mt,'in');
-  const day=(byDay[S.sel]||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
+  const day=(byDay[S.sel]||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0)),devs=ev.byDay[S.sel]||[];
   const sd=new Date(S.sel+'T00:00');
-  return [h('div',{class:'panel'},monthNav(),cal),
+  return [h('div',{class:'panel calp'},monthNav(),cal),
     h('div',{class:'panel sum'},h('div',null,h('small',null,'本月支出'),h('b',{class:'out'},fmt(o))),
       h('div',null,h('small',null,'本月收入'),h('b',{class:'in'},fmt(n))),h('div',null,h('small',null,'本月結餘'),h('b',null,fmt(n-o)))),
+    h('div',{class:'panel'},h('h2',null,'當日行程',h('button',{class:'btn ghost small',onclick:openEv},'新增行程')),
+      devs.length?h('div',{class:'rows'},devs.map(e=>evRow(e,ev))):h('div',{class:'empty'},ev.status==='loading'?'讀取 Google 行事曆中…':ev.status==='err'?'Google 行事曆讀取失敗（'+ev.err+'），稍後重新整理再試。':'這天沒有行程。')),
     h('div',{class:'panel'},h('h2',null,'當日明細',h('small',null,(sd.getMonth()+1)+'月'+sd.getDate()+'日 '+WD[sd.getDay()]+'　支出 '+fmt(total(day,'out'))+(total(day,'in')?'　收入 '+fmt(total(day,'in')):''))),
       day.length?h('div',{class:'rows'},day.map(txRow)):h('div',{class:'empty'},S.loading?'讀取中…':'這天還沒有紀錄，點下方「記一筆」新增。'))];}
 
@@ -375,7 +419,21 @@ async function load(){if(!KEY){S.locked=true;render();return}
   S.loading=false;render();}
 try{Object.assign(C,JSON.parse(localStorage.getItem(LS))||{})}catch(e){}
 derive();S.loading=!S.tx.length;render();load();
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!pending&&!S.locked)load()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!pending&&!S.locked){clearEv();load()}});
+const evShade=document.getElementById('evShade'),eErr=document.getElementById('eErr'),eSave=document.getElementById('eSave');
+function openEv(){document.getElementById('eTitle').value='';document.getElementById('eDate').value=S.sel;document.getElementById('eTime').value='';eErr.textContent='';evShade.hidden=false;setTimeout(()=>document.getElementById('eTitle').focus(),50)}
+document.getElementById('eCancel').addEventListener('click',()=>{evShade.hidden=true});
+evShade.addEventListener('click',e=>{if(e.target===evShade)evShade.hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape')evShade.hidden=true});
+document.getElementById('evForm').addEventListener('submit',async e=>{e.preventDefault();
+  const title=document.getElementById('eTitle').value.trim(),date=document.getElementById('eDate').value,time=document.getElementById('eTime').value;
+  if(!title){eErr.textContent='請輸入行程名稱';return}if(!date){eErr.textContent='請選擇日期';return}
+  eSave.disabled=true;eSave.textContent='加入中…';
+  try{const {j}=await call('POST','/cal',{title,date,time});if(j.error)throw{code:j.error};
+    evShade.hidden=true;clearEv();S.sel=date;const d=new Date(date+'T00:00');S.ym=[d.getFullYear(),d.getMonth()];render();}
+  catch(x){eErr.textContent='加入失敗（'+((x&&x.code)||'連線問題')+'），請再試一次';}
+  finally{eSave.disabled=false;eSave.textContent='加入行程';}});
+if(location.hash==='#add')openSheet({});
 </script>
 
 </body></html>
