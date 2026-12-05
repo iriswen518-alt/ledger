@@ -351,7 +351,7 @@ function viewBook(){const byDay=txByDay();
           :h('span',{class:'empty'},rec.status==='loading'?'讀取中…':'沒有行程')),
         h('div',{class:'wsp'},sp?fmt(sp):''));});
     return [h('div',{class:'panel calp'},h('div',{class:'calhead'},modeChips(),stepNav((ws.getMonth()+1)+'/'+ws.getDate()+' – '+(we.getMonth()+1)+'/'+we.getDate(),7)),h('div',null,rows)),
-      sumPanel('本週',wk)];}
+      dayTotals(byDay),sumPanel('本週',wk)];}
   const [y,m]=S.ym,mt=monthTx(y,m),ev=evMonth(y,m);
   const first=new Date(y,m,1),start=new Date(y,m,1-first.getDay());
   const cal=h('div',{class:'cal'},WD.map(w=>h('div',{class:'wd'},w.slice(1))));
@@ -361,7 +361,7 @@ function viewBook(){const byDay=txByDay();
     cal.append(h('button',{class:cls,'aria-label':k+(sp?' 花費 '+sp:''),onclick(){S.sel=k;if(d.getMonth()!==m)S.ym=[d.getFullYear(),d.getMonth()];render()}},
       h('span',{class:'dn'},d.getDate()),h('span',{class:'sp'},sp?fmt(sp):''),
       evs.map(e=>h('span',{class:'ev',style:'--c:'+((ev.cals[e.cal]||{}).color||'#2f4e86')},e.title))));}
-  return [h('div',{class:'panel calp'},h('div',{class:'calhead'},modeChips(),monthNav()),cal),sumPanel('本月',mt),...dayPanels(byDay)];}
+  return [h('div',{class:'panel calp'},h('div',{class:'calhead'},modeChips(),monthNav()),cal),dayTotals(byDay),sumPanel('本月',mt),...dayPanels(byDay)];}
 
 let clearArm=0;
 function viewShop(){const todo=S.shop.filter(x=>!x.done).sort((a,b)=>(b.ts||0)-(a.ts||0)),done=S.shop.filter(x=>x.done).sort((a,b)=>(b.doneTs||0)-(a.doneTs||0));
