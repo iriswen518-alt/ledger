@@ -311,7 +311,7 @@ function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){co
 function s(t,a){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?').slice(0,1));
 
-const BUILD='20261205124045';
+const BUILD='20261205124128';
 /* 自動更新：每次開啟或回到前景時檢查新版，有新版就以新網址重新載入（避開 iPhone 主畫面快取） */
 async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/BUILD\s*=\s*'(\d+)'/);
   if(m&&m[1]!==BUILD&&!sessionStorage.getItem('upd-'+m[1])){sessionStorage.setItem('upd-'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
@@ -463,7 +463,7 @@ function viewBook(){const byDay=txByDay();
     const cls='day'+(d.getMonth()!==m?' other':'')+(k===TODAY?' today':'')+(k===S.sel?' sel':'');
     cal.append(h('div',{class:cls,role:'button',tabindex:'0',onkeydown(ev){if(ev.key==='Enter')ev.currentTarget.click()},'aria-label':k+(sp?' 花費 '+sp:''),onclick(){S.sel=k;if(d.getMonth()!==m)S.ym=[d.getFullYear(),d.getMonth()];render()}},
       h('span',{class:'dn'},d.getDate()),(()=>{const c=d.getMonth()===m&&k<=TODAY?cumOut(k):0;return h('span',{class:'sp'},c?fmt(c):'')})(),
-      evs.map(e=>h('span',{class:'ev'+(isDone(e)?' edone':''),style:'--c:'+evColor(e,ev)},chkBtn(e,'xs'),h('span',{class:'evt'},e.title)))));}
+      evs.map(e=>h('span',{class:'ev'+(isDone(e)?' edone':''),style:'--c:'+evColor(e,ev)},h('span',{class:'evt'},e.title)))));}
   return [h('div',{class:'panel calp'},h('div',{class:'calhead'},modeChips(),monthNav()),cal),dayTotals(byDay),sumPanel('本月',mt),...dayPanels(byDay)];}
 
 let clearArm=0;
