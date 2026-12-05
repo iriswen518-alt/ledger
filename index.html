@@ -298,7 +298,7 @@ function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){co
 function s(t,a){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?').slice(0,1));
 
-const BUILD='20261205102921';
+const BUILD='20261205103254';
 /* 自動更新：每次開啟或回到前景時檢查新版，有新版就以新網址重新載入（避開 iPhone 主畫面快取） */
 async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/BUILD\s*=\s*'(\d+)'/);
   if(m&&m[1]!==BUILD&&!sessionStorage.getItem('upd-'+m[1])){sessionStorage.setItem('upd-'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
@@ -650,6 +650,21 @@ document.getElementById('moodForm').addEventListener('submit',e=>{e.preventDefau
   if(!MF.mood){document.getElementById('mErr').textContent='請選一個心情';return}if(!date){document.getElementById('mErr').textContent='請選擇日期';return}
   const id='m'+date,old=MF.id,row={id,date,mood:MF.mood,note,ts:Date.now()};
   queue('mood',a=>a.filter(x=>x.id!==id&&x.id!==old).concat([row]));moodShade.hidden=true;const d=new Date(date+'T00:00');S.mym=[d.getFullYear(),d.getMonth()];});
+/* 左右滑動切換上一段／下一段（行事曆、財經日曆、心情日誌） */
+function navStep(dir){
+  if(S.view==='book'){const mode=S.calMode;
+    if(mode==='day')return shiftSel(dir);
+    if(mode==='week')return shiftSel(7*dir);
+    const [y,m]=S.ym;
+    if(mode==='year'){S.ym=[y+dir,m];syncSel();return render()}
+    const t=new Date(y,m+dir,1);S.ym=[t.getFullYear(),t.getMonth()];syncSel();return render();}
+  if(S.view==='more'&&S.moreTab==='fin'){const d=new Date(S.fsel+'T00:00');d.setDate(d.getDate()+7*dir);S.fsel=ymd(d);return render()}
+  if(S.view==='more'&&S.moreTab==='mood'){const [y,m]=S.mym,t=new Date(y,m+dir,1);S.mym=[t.getFullYear(),t.getMonth()];return render()}
+  if(S.view==='chart'){const [y,m]=S.ym,t=new Date(y,m+dir,1);S.ym=[t.getFullYear(),t.getMonth()];return render()}}
+(()=>{const v=document.getElementById('view');let x0=null,y0=0,t0=0;
+  v.addEventListener('touchstart',e=>{if(e.touches.length!==1||e.target.closest('input,textarea'))return x0=null;x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
+  v.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
+    if(Math.abs(dx)>60&&Math.abs(dx)>1.5*Math.abs(dy)&&Date.now()-t0<800){navStep(dx<0?1:-1);if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}}},{passive:true});})();
 /* 每 2 分鐘從 Google 重新抓行程與帳本（頁面在前景、沒有待存資料、沒開輸入視窗時） */
 setInterval(()=>{if(document.visibilityState==='visible'&&!pending&&!S.locked&&shade.hidden&&evShade.hidden&&moodShade.hidden){clearEv();load()}},120000);
 </script>
