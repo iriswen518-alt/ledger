@@ -331,10 +331,16 @@ function dayPanels(byDay){const day=(byDay[S.sel]||[]).slice().sort((a,b)=>(b.ts
       devs.length?h('div',{class:'rows'},devs.map(e=>evRow(e,rec))):h('div',{class:'empty'},rec.status==='loading'?'讀取 Google 行事曆中…':rec.status==='err'?'Google 行事曆讀取失敗（'+rec.err+'），稍後重新整理再試。':'這天沒有行程。')),
     h('div',{class:'panel'},h('h2',null,'當日明細',h('small',null,(sd.getMonth()+1)+'月'+sd.getDate()+'日 '+WD[sd.getDay()]+'　支出 '+fmt(total(day,'out'))+(total(day,'in')?'　收入 '+fmt(total(day,'in')):''))),
       day.length?h('div',{class:'rows'},day.map(txRow)):h('div',{class:'empty'},S.loading?'讀取中…':'這天還沒有紀錄，點下方「記一筆」新增。'))];}
+function dayTotals(byDay){const k=S.sel,pre=k.slice(0,8);let cum=0;
+  for(const t of S.tx)if(t.type==='out'&&t.date&&t.date.startsWith(pre)&&t.date<=k)cum+=+t.amount||0;
+  const d=+k.slice(8,10);
+  return h('div',{class:'panel sum'},h('div',null,h('small',null,'當日花費'),h('b',{class:'out'},fmt(total(byDay[k]||[],'out')))),
+    h('div',null,h('small',null,(+k.slice(5,7))+'月累積花費'),h('b',{class:'out'},fmt(cum))),
+    h('div',null,h('small',null,'本月日均'),h('b',null,fmt(cum/d))));}
 function viewBook(){const byDay=txByDay();
   if(S.calMode==='day'){const sd=new Date(S.sel+'T00:00');
     return [h('div',{class:'panel'},modeChips(),stepNav((sd.getMonth()+1)+'月'+sd.getDate()+'日 '+WD[sd.getDay()],1)),
-      sumPanel('當日',byDay[S.sel]||[]),...dayPanels(byDay)];}
+      dayTotals(byDay),...dayPanels(byDay)];}
   if(S.calMode==='week'){const sd=new Date(S.sel+'T00:00'),ws=new Date(sd);ws.setDate(sd.getDate()-sd.getDay());
     const days=[...Array(7)].map((_,i)=>{const d=new Date(ws);d.setDate(ws.getDate()+i);return d}),we=days[6];
     const wk=[];const rows=days.map(d=>{const k=ymd(d),{list:evs,rec}=evFor(k),txs=byDay[k]||[],sp=total(txs,'out');wk.push(...txs);
