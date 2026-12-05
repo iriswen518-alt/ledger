@@ -15,15 +15,15 @@
 /* Layout: one phone-width column, sticky title bar, fixed bottom tab bar, bottom sheet for entry */
 :root{
   --bg:#f2f4f7; --card:#ffffff; --fg:#1c2733; --muted:#5f6b78; --line:#e1e6ed;
-  --accent:#2f4e86; --accent-soft:#e5ebf6; --add:#d9584f; --out:#c8413a; --in:#2b8653;
+  --accent:#2f4e86; --accent-soft:#e5ebf6; --today:#fff3c4; --add:#d9584f; --out:#c8413a; --in:#2b8653;
   --font:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Helvetica Neue",sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0f141b; --card:#18202a; --fg:#e6ebf2; --muted:#9aa5b3; --line:#2a3442;
-  --accent:#8fb0ec; --accent-soft:#1f2c42; --add:#ee766e; --out:#ff7d74; --in:#5cc489; color-scheme:dark}}
+  --accent:#8fb0ec; --accent-soft:#1f2c42; --today:#4a3d12; --add:#ee766e; --out:#ff7d74; --in:#5cc489; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0f141b; --card:#18202a; --fg:#e6ebf2; --muted:#9aa5b3; --line:#2a3442;
-  --accent:#8fb0ec; --accent-soft:#1f2c42; --add:#ee766e; --out:#ff7d74; --in:#5cc489; color-scheme:dark}
+  --accent:#8fb0ec; --accent-soft:#1f2c42; --today:#4a3d12; --add:#ee766e; --out:#ff7d74; --in:#5cc489; color-scheme:dark}
 html,body{background:var(--bg);color:var(--fg)}
 body{font:15px/1.6 var(--font);font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--card)}
@@ -58,8 +58,8 @@ h2 small{font-size:13px;font-weight:400;color:var(--muted)}
 .day:nth-child(7n+1){border-left:0}
 .day .dn{align-self:flex-end;font-size:14px;min-width:22px;text-align:center;border-radius:6px;line-height:20px}
 .day.today .dn{background:var(--add);color:#fff;font-weight:600}
-.day.today{background:var(--accent-soft)}
-.day.sel:not(.today){box-shadow:inset 0 0 0 2px var(--accent)}
+.day.today{background:var(--today)}
+.day.sel:not(.today){background:var(--bg)}
 .day.other{opacity:.45}
 .day .sp{font-size:12px;line-height:16px;min-height:16px;color:var(--out);text-align:right;padding-right:3px;font-weight:600}
 .day .ev{font-size:11px;line-height:16px;padding:0 2px 0 3px;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);border-radius:3px;white-space:nowrap;overflow:hidden}
@@ -72,11 +72,11 @@ h2 small{font-size:13px;font-weight:400;color:var(--muted)}
 .modebtn span.on{background:var(--accent);color:var(--card);font-weight:600}
 .ygrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 10px 12px}
 .ycell{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;border-radius:10px;background:var(--bg);text-align:left}
-.ycell.cur{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}
+.ycell.cur{background:var(--today)}
 .ycell b{font-size:15px}
 .ycell .ysp{color:var(--out);font-weight:600;font-size:15px}
 .wrow{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-top:1px solid var(--line);width:100%;text-align:left}
-.wrow.today{background:var(--accent-soft)}
+.wrow.today{background:var(--today)}
 .wsp{text-align:right;display:flex;flex-direction:column;align-items:flex-end}
 .wsp small{font-size:12px;font-weight:400;color:var(--muted)}
 .day .cum{font-size:11px;line-height:14px;min-height:14px;color:var(--muted);text-align:right;padding-right:3px}
@@ -298,7 +298,7 @@ function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){co
 function s(t,a){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?').slice(0,1));
 
-const BUILD='20261205102718';
+const BUILD='20261205102921';
 /* 自動更新：每次開啟或回到前景時檢查新版，有新版就以新網址重新載入（避開 iPhone 主畫面快取） */
 async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/BUILD\s*=\s*'(\d+)'/);
   if(m&&m[1]!==BUILD&&!sessionStorage.getItem('upd-'+m[1])){sessionStorage.setItem('upd-'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
