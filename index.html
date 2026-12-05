@@ -311,7 +311,7 @@ function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){co
 function s(t,a){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?').slice(0,1));
 
-const BUILD='20261205124128';
+const BUILD='20261205124326';
 /* 自動更新：每次開啟或回到前景時檢查新版，有新版就以新網址重新載入（避開 iPhone 主畫面快取） */
 async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/BUILD\s*=\s*'(\d+)'/);
   if(m&&m[1]!==BUILD&&!sessionStorage.getItem('upd-'+m[1])){sessionStorage.setItem('upd-'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
@@ -496,8 +496,8 @@ function viewChart(){const [y,m]=S.ym,mt=monthTx(y,m).filter(t=>t.type==='out'),
     for(const r of rows){const sw=r.v/tot*Math.PI*2;const a1=sw>=Math.PI*2-1e-4?a+Math.PI*2-1e-4:a+sw;svg.append(s('path',{d:arc(92,56,a,a1),fill:r.c}));a+=sw}
     const t1=s('text',{x:100,y:96,'text-anchor':'middle','font-size':'13',fill:'var(--muted)'});t1.textContent='本月支出';
     const t2=s('text',{x:100,y:118,'text-anchor':'middle','font-size':'20','font-weight':'600',fill:'var(--fg)'});t2.textContent=fmt(tot);svg.append(t1,t2);
-    pie=h('div',{class:'pie'},svg,h('div',{class:'legend'},rows.slice(0,8).map(r=>h('span',null,h('i',{style:'background:'+r.c}),r.k))));}
-  const tbl=h('table',{class:'tbl'},rows.map((r,i)=>h('tr',null,h('td',{class:'n'},i+1),h('td',null,h('span',{class:'bar-sw',style:'background:'+r.c}),r.k),h('td',{class:'r'},fmt(r.v)),h('td',{class:'r'},Math.round(r.v/tot*100)+'%'))));
+    pie=h('div',{class:'pie'},svg,h('div',{class:'legend'},rows.slice(0,8).map(r=>h('span',{style:'color:color-mix(in srgb,'+r.c+' 80%,var(--fg));font-weight:600'},r.k))));}
+  const tbl=h('table',{class:'tbl'},rows.map((r,i)=>h('tr',null,h('td',{class:'n'},i+1),h('td',{style:'color:color-mix(in srgb,'+r.c+' 80%,var(--fg));font-weight:600'},r.k),h('td',{class:'r'},fmt(r.v)),h('td',{class:'r'},Math.round(r.v/tot*100)+'%'))));
   /* six-month expense bars */
   const ms=[];for(let i=5;i>=0;i--){const d=new Date(y,m-i,1);ms.push([d.getFullYear(),d.getMonth()])}
   const vals=ms.map(([yy,mm])=>total(monthTx(yy,mm),'out')),mx=Math.max(1,...vals);
