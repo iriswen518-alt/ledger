@@ -501,6 +501,8 @@ document.getElementById('evForm').addEventListener('submit',async e=>{e.preventD
   catch(x){eErr.textContent='加入失敗（'+((x&&x.code)||'連線問題')+'），請再試一次';}
   finally{eSave.disabled=false;eSave.textContent='加入行程';}});
 if(location.hash==='#add'||HP.has('add'))openSheet({});
+/* 每 2 分鐘從 Google 重新抓行程與帳本（頁面在前景、沒有待存資料、沒開輸入視窗時） */
+setInterval(()=>{if(document.visibilityState==='visible'&&!pending&&!S.locked&&shade.hidden&&evShade.hidden){clearEv();load()}},120000);
 </script>
 
 </body></html>
