@@ -231,6 +231,8 @@ textarea.fin{font:inherit;font-size:16px;color:var(--fg);min-height:96px;resize:
     <h2>新增行程</h2>
     <input id="eTitle" class="fin" placeholder="行程名稱，例如：家庭聚餐" autocomplete="off" aria-label="行程名稱">
     <div class="f2"><input id="eDate" type="date" aria-label="日期"><input id="eTime" type="time" aria-label="開始時間"></div>
+    <div class="lbl">類型</div>
+    <div class="chips" id="eCol"></div>
     <div class="lbl">時間不填就是整天行程。會加到你的 Google 主要行事曆。</div>
     <div class="err" id="eErr"></div>
     <div class="acts"><button type="button" class="btn ghost" id="eCancel">取消返回</button><button type="submit" class="btn" id="eSave">加入行程</button></div>
@@ -350,13 +352,15 @@ const isDone=e=>!!(S.done&&S.done.has(doneKey(e)));
 function toggleDone(e){const k=doneKey(e);queue('done',a=>a.some(x=>x.id===k)?a.filter(x=>x.id!==k):a.concat([{id:k,at:Date.now()}]))}
 function chkBtn(e,size){const d=isDone(e);return h('button',{class:'chk'+(size===true?' sm':size?' '+size:'')+(d?' on':''),'aria-label':d?'改回未完成':'標記完成',onclick(ev){ev.stopPropagation();toggleDone(e)}},d?h('span',{class:'ck'},'✓'):null)}
 const visEv=l=>S.showDone?l:l.filter(e=>!isDone(e));
+const GCOL={'1':'#7986cb','2':'#33b679','3':'#8e24aa','4':'#e67c73','5':'#f6bf26','6':'#f4511e','7':'#039be5','8':'#616161','9':'#3f51b5','10':'#0b8043','11':'#d50000'};
+const evColor=(e,rec)=>GCOL[e.color]||((rec.cals[e.cal]||{}).color)||'#2f4e86';
 const calName=c=>c?(c.primary?'我的行事曆':c.name):'';
 function evRow(e,rec){const c=rec.cals[e.cal];let arm=0;
   const del=c&&c.write?h('button',{class:'x','aria-label':'刪除行程',onclick(){
     if(!arm){arm=1;del.textContent='確定刪除';del.classList.add('armed');setTimeout(()=>{arm=0;del.textContent='✕';del.classList.remove('armed')},3000);return}
     call('DELETE','/cal?cal='+encodeURIComponent(e.cal)+'&id='+encodeURIComponent(e.id)).then(({j})=>{if(j.error)throw{code:j.error};clearEv();render()}).catch(()=>{S.note='刪除行程失敗，請稍後再試';render()});}},'✕'):null;
   const when=e.allDay?'整天':e.start.slice(11,16)+(e.end?'–'+e.end.slice(11,16):'');
-  return h('div',{class:'row'+(isDone(e)?' done':'')},chkBtn(e),h('span',{class:'evbar',style:'background:'+((c&&c.color)||'var(--accent)')}),
+  return h('div',{class:'row'+(isDone(e)?' done':'')},chkBtn(e),h('span',{class:'evbar',style:'background:'+evColor(e,rec)}),
     h('div',{class:'mid'},evHref(e)?h('a',{class:'elink',href:evHref(e),target:'_blank',rel:'noopener'},h('span',null,e.title),h('i',null,'↗')):h('span',null,e.title),h('small',null,when+(c?'・'+calName(c):''))),del);}
 function syncSel(){const [y,m]=S.ym,t=new Date();S.sel=(t.getFullYear()===y&&t.getMonth()===m)?TODAY:ymd(new Date(y,m,1))}
 const MODES=[['day','日'],['week','週'],['month','月']];
@@ -394,7 +398,7 @@ function viewBook(){const byDay=txByDay();
     const wk=[];const rows=days.map(d=>{const k=ymd(d),{list:allE,rec}=evFor(k),evs=visEv(allE),txs=byDay[k]||[],sp=total(txs,'out');wk.push(...txs);
       return h('div',{class:'wrow'+(k===TODAY?' today':'')+(k===S.sel?' sel':''),role:'button',tabindex:'0',onkeydown(ev){if(ev.key==='Enter'){ev.currentTarget.click()}},onclick(){S.sel=k;S.ym=[d.getFullYear(),d.getMonth()];setMode('day')}},
         h('div',{class:'wdate'},h('small',null,WD[d.getDay()]),h('b',null,d.getDate())),
-        h('div',{class:'wbody'},evs.length?evs.map(e=>h('div',{class:'wev'+(isDone(e)?' wdone':''),style:'--c:'+((rec.cals[e.cal]||{}).color||'#2f4e86')},chkBtn(e,true),h('span',{class:'wt'},e.allDay?'整天':e.start.slice(11,16)),evHref(e)?h('a',{class:'wtt elink',href:evHref(e),target:'_blank',rel:'noopener',onclick(ev){ev.stopPropagation()}},h('span',null,e.title),h('i',null,'↗')):h('span',{class:'wtt'},e.title)))
+        h('div',{class:'wbody'},evs.length?evs.map(e=>h('div',{class:'wev'+(isDone(e)?' wdone':''),style:'--c:'+evColor(e,rec)},chkBtn(e,true),h('span',{class:'wt'},e.allDay?'整天':e.start.slice(11,16)),evHref(e)?h('a',{class:'wtt elink',href:evHref(e),target:'_blank',rel:'noopener',onclick(ev){ev.stopPropagation()}},h('span',null,e.title),h('i',null,'↗')):h('span',{class:'wtt'},e.title)))
           :h('span',{class:'empty'},rec.status==='loading'?'讀取中…':'沒有行程')),
         h('div',{class:'wsp'},h('div',null,sp?fmt(sp):'0'),(()=>{const c=k<=TODAY?cumOut(k):0;return c?h('small',null,(d.getMonth()+1)+'月 '+fmt(c)):null})()));});
     return [h('div',{class:'panel calp'},h('div',{class:'calhead'},modeChips(),stepNav((ws.getMonth()+1)+'/'+ws.getDate()+' – '+(we.getMonth()+1)+'/'+we.getDate(),7)),h('div',null,rows)),
@@ -407,7 +411,7 @@ function viewBook(){const byDay=txByDay();
     const cls='day'+(d.getMonth()!==m?' other':'')+(k===TODAY?' today':'')+(k===S.sel?' sel':'');
     cal.append(h('div',{class:cls,role:'button',tabindex:'0',onkeydown(ev){if(ev.key==='Enter')ev.currentTarget.click()},'aria-label':k+(sp?' 花費 '+sp:''),onclick(){S.sel=k;if(d.getMonth()!==m)S.ym=[d.getFullYear(),d.getMonth()];render()}},
       h('span',{class:'dn'},d.getDate()),h('span',{class:'sp'},sp?fmt(sp):''),(()=>{const c=d.getMonth()===m&&k<=TODAY?cumOut(k):0;return h('span',{class:'cum'},c?fmt(c):'')})(),
-      evs.map(e=>h('span',{class:'ev'+(isDone(e)?' edone':''),style:'--c:'+((ev.cals[e.cal]||{}).color||'#2f4e86')},chkBtn(e,'xs'),h('span',{class:'evt'},e.title)))));}
+      evs.map(e=>h('span',{class:'ev'+(isDone(e)?' edone':''),style:'--c:'+evColor(e,ev)},chkBtn(e,'xs'),h('span',{class:'evt'},e.title)))));}
   return [h('div',{class:'panel calp'},h('div',{class:'calhead'},modeChips(),monthNav()),cal),dayTotals(byDay),sumPanel('本月',mt),...dayPanels(byDay)];}
 
 let clearArm=0;
@@ -554,7 +558,9 @@ try{Object.assign(C,JSON.parse(localStorage.getItem(LS))||{})}catch(e){}
 derive();S.loading=!S.tx.length;render();load();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!pending&&!S.locked){clearEv();load()}});
 const evShade=document.getElementById('evShade'),eErr=document.getElementById('eErr'),eSave=document.getElementById('eSave');
-function openEv(){document.getElementById('eTitle').value='';document.getElementById('eDate').value=S.sel;document.getElementById('eTime').value='';eErr.textContent='';evShade.hidden=false;setTimeout(()=>document.getElementById('eTitle').focus(),50)}
+const ECOLS=[['11','重要','#d50000'],['5','生活','#f6bf26'],['9','工作','#3f51b5']];let eColor='9';
+function paintECol(){document.getElementById('eCol').replaceChildren(...ECOLS.map(([id,l,c])=>h('button',{type:'button',class:'chip'+(eColor===id?' on':''),style:eColor===id?'background:'+c+';color:'+(id==='5'?'#1c2733':'#fff'):'box-shadow:inset 0 0 0 2px '+c,onclick(){eColor=id;paintECol()}},l)))}
+function openEv(){eColor='9';paintECol();document.getElementById('eTitle').value='';document.getElementById('eDate').value=S.sel;document.getElementById('eTime').value='';eErr.textContent='';evShade.hidden=false;setTimeout(()=>document.getElementById('eTitle').focus(),50)}
 document.getElementById('eCancel').addEventListener('click',()=>{evShade.hidden=true});
 evShade.addEventListener('click',e=>{if(e.target===evShade)evShade.hidden=true});
 addEventListener('keydown',e=>{if(e.key==='Escape')evShade.hidden=true});
@@ -562,7 +568,7 @@ document.getElementById('evForm').addEventListener('submit',async e=>{e.preventD
   const title=document.getElementById('eTitle').value.trim(),date=document.getElementById('eDate').value,time=document.getElementById('eTime').value;
   if(!title){eErr.textContent='請輸入行程名稱';return}if(!date){eErr.textContent='請選擇日期';return}
   eSave.disabled=true;eSave.textContent='加入中…';
-  try{const {j}=await call('POST','/cal',{title,date,time});if(j.error)throw{code:j.error};
+  try{const {j}=await call('POST','/cal',{title,date,time,colorId:eColor});if(j.error)throw{code:j.error};
     evShade.hidden=true;clearEv();S.sel=date;const d=new Date(date+'T00:00');S.ym=[d.getFullYear(),d.getMonth()];render();}
   catch(x){eErr.textContent='加入失敗（'+((x&&x.code)||'連線問題')+'），請再試一次';}
   finally{eSave.disabled=false;eSave.textContent='加入行程';}});
