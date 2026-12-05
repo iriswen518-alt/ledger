@@ -8,7 +8,6 @@
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-<link rel="manifest" href="manifest.json">
 <title>記帳購物本</title>
 <style>
 *{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}
@@ -235,6 +234,8 @@ const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?')
 const API='https://ledger-sync.wif88888.workers.dev';
 const LS='ledger-cache-v1',LK='ledger-key';
 let KEY='';try{KEY=localStorage.getItem(LK)||''}catch(e){}
+const HP=new URLSearchParams(location.hash.slice(1));
+if(HP.get('k')){KEY=HP.get('k').trim();try{localStorage.setItem(LK,KEY)}catch(e){}}
 const BULKIDS=new Set(),C={};let db=null;
 const norm=r=>Object.assign({account:'現金',member:'自己',note:''},r);
 function compact(r){const o=Object.assign({},r);if(o.account==='現金')delete o.account;if(o.member==='自己')delete o.member;if(!o.note)delete o.note;return o}
@@ -267,7 +268,7 @@ const api={
 };
 function lockPanel(){
   const inp=h('input',{id:'pw',type:'password',placeholder:'同步密碼',autocomplete:'current-password',style:'flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)'});
-  const go=e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;KEY=v;try{localStorage.setItem(LK,v)}catch(err){}S.locked=false;S.lockErr='';S.loading=true;render();load();};
+  const go=e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;KEY=v;try{localStorage.setItem(LK,v)}catch(err){}try{history.replaceState(null,'','#k='+encodeURIComponent(v))}catch(err){}S.locked=false;S.lockErr='';S.loading=true;render();load();};
   return h('form',{class:'panel',onsubmit:go},h('h2',null,'登入同步'),
     h('div',{class:'empty'},'輸入同步密碼後，iPhone 和電腦會看到同一份帳本。每台裝置只需輸入一次。'),
     h('div',{class:'addbar'},inp,h('button',{class:'btn',type:'submit'},'開始使用')),
@@ -430,7 +431,7 @@ function renderMain(){document.getElementById('ttl').textContent=VIEWS[S.view];
   sy.lastElementChild.textContent=S.mode==='cloud'?'雲端同步':S.mode==='local'?'本機暫存':'連線中';
   const v=document.getElementById('view');v.replaceChildren(...({book:viewBook,shop:viewShop,chart:viewChart,acct:viewAcct}[S.view])().filter(Boolean));}
 
-document.querySelectorAll('.tab[data-v]').forEach(b=>b.addEventListener('click',()=>{S.view=b.dataset.v;try{history.replaceState(null,'','#'+S.view)}catch(e){}render();scrollTo(0,0)}));
+document.querySelectorAll('.tab[data-v]').forEach(b=>b.addEventListener('click',()=>{S.view=b.dataset.v;render();scrollTo(0,0)}));
 addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(VIEWS[k]){S.view=k;render()}});
 document.getElementById('shopForm').addEventListener('submit',e=>{e.preventDefault();const ni=document.getElementById('shopName'),qi=document.getElementById('shopQty');
   const name=ni.value.trim();if(!name)return;const qty=Math.max(1,parseInt(qi.value,10)||1);
@@ -482,7 +483,7 @@ document.getElementById('evForm').addEventListener('submit',async e=>{e.preventD
     evShade.hidden=true;clearEv();S.sel=date;const d=new Date(date+'T00:00');S.ym=[d.getFullYear(),d.getMonth()];render();}
   catch(x){eErr.textContent='加入失敗（'+((x&&x.code)||'連線問題')+'），請再試一次';}
   finally{eSave.disabled=false;eSave.textContent='加入行程';}});
-if(location.hash==='#add')openSheet({});
+if(location.hash==='#add'||HP.has('add'))openSheet({});
 </script>
 
 </body></html>
