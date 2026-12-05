@@ -64,7 +64,17 @@ h2 small{font-size:13px;font-weight:400;color:var(--muted)}
 .day .sp{font-size:12px;line-height:16px;min-height:16px;color:var(--out);text-align:right;padding-right:3px;font-weight:600}
 .day .ev{font-size:11px;line-height:16px;padding:0 2px 0 3px;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);border-radius:3px;white-space:nowrap;overflow:hidden}
 .day .more{font-size:11px;color:var(--muted);padding-left:3px}
-.calhead{display:flex;flex-direction:column;gap:10px;padding:0 10px 10px}
+.calhead{display:flex;align-items:center;gap:8px;padding:0 10px 10px}
+.calhead .mnav,.prow .mnav{flex:1;min-width:0}
+.panel.prow{flex-direction:row;align-items:center}
+.modebtn{order:2;flex:none;display:flex;gap:2px;padding:5px 6px;border-radius:8px;background:var(--bg);font-size:14px;color:var(--muted)}
+.modebtn span{padding:1px 4px;border-radius:5px}
+.modebtn span.on{background:var(--accent);color:var(--card);font-weight:600}
+.ygrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 10px 12px}
+.ycell{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;border-radius:10px;background:var(--bg);text-align:left}
+.ycell.cur{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}
+.ycell b{font-size:15px}
+.ycell .ysp{color:var(--out);font-weight:600;font-size:15px}
 .wrow{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-top:1px solid var(--line);width:100%;text-align:left}
 .wrow.today{background:var(--accent-soft)}
 .wsp{text-align:right;display:flex;flex-direction:column;align-items:flex-end}
@@ -288,9 +298,9 @@ function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){co
 function s(t,a){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?').slice(0,1));
 
-const BUILD='20261205102239';
+const BUILD='20261205102443';
 /* 自動更新：每次開啟或回到前景時檢查新版，有新版就以新網址重新載入（避開 iPhone 主畫面快取） */
-async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='20261205102239']+)'/);
+async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/BUILD\s*=\s*'(\d+)'/);
   if(m&&m[1]!==BUILD&&!sessionStorage.getItem('upd-'+m[1])){sessionStorage.setItem('upd-'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 /* storage: Cloudflare Worker (KV) sync, cached on this device */
@@ -387,7 +397,9 @@ const MODES=[['day','日'],['week','週'],['month','月']];
 try{const v=localStorage.getItem('ledger-calmode');if(v)S.calMode=v}catch(e){}
 if(!S.calMode)S.calMode='month';
 function setMode(k){S.calMode=k;try{localStorage.setItem('ledger-calmode',k)}catch(e){}render()}
-function modeChips(){return h('div',{class:'chips'},MODES.map(([k,l])=>h('button',{class:'chip'+(S.calMode===k?' on':''),onclick(){setMode(k)}},l)))}
+const MODE_ORDER=['day','week','month','year'];
+function modeChips(){const i=Math.max(0,MODE_ORDER.indexOf(S.calMode));
+  return h('button',{class:'modebtn','aria-label':'切換日週月年檢視',onclick(){setMode(MODE_ORDER[(i+1)%4])}},'日週月年'.split('').map((ch,k)=>h('span',{class:k===i?'on':''},ch)))}
 function shiftSel(n){const d=new Date(S.sel+'T00:00');d.setDate(d.getDate()+n);S.sel=ymd(d);S.ym=[d.getFullYear(),d.getMonth()];render()}
 function goToday(){S.sel=TODAY;const d=new Date();S.ym=[d.getFullYear(),d.getMonth()];render()}
 function stepNav(label,n){return h('div',{class:'mnav'},h('button',{'aria-label':'上一段',onclick(){shiftSel(-n)}},'‹'),
@@ -411,8 +423,15 @@ function dayTotals(byDay){const k=S.sel,pre=k.slice(0,8);let cum=0;
     h('div',null,h('small',null,'本月日均'),h('b',null,fmt(cum/d))));}
 function viewBook(){const byDay=txByDay();
   if(S.calMode==='day'){const sd=new Date(S.sel+'T00:00');
-    return [h('div',{class:'panel'},modeChips(),stepNav((sd.getMonth()+1)+'月'+sd.getDate()+'日 '+WD[sd.getDay()],1)),
+    return [h('div',{class:'panel prow'},modeChips(),stepNav((sd.getMonth()+1)+'月'+sd.getDate()+'日 '+WD[sd.getDay()],1)),
       dayTotals(byDay),...dayPanels(byDay)];}
+  if(S.calMode==='year'){const y=S.ym[0],now=new Date();
+    const nav=h('div',{class:'mnav'},h('button',{'aria-label':'上一年',onclick(){S.ym=[y-1,S.ym[1]];syncSel();render()}},'‹'),
+      h('b',null,h('button',{title:'回到今年',onclick:goToday},y+'年')),h('button',{'aria-label':'下一年',onclick(){S.ym=[y+1,S.ym[1]];syncSel();render()}},'›'));
+    const yt=S.tx.filter(t=>t.date&&t.date.startsWith(y+'-'));
+    const cells=[...Array(12)].map((_,m)=>{const mt=monthTx(y,m),o=total(mt,'out'),cur=now.getFullYear()===y&&now.getMonth()===m;
+      return h('button',{class:'ycell'+(cur?' cur':''),onclick(){S.ym=[y,m];syncSel();setMode('month')}},h('b',null,(m+1)+'月'),h('span',{class:'ysp'},o?fmt(o):'—'))});
+    return [h('div',{class:'panel calp'},h('div',{class:'calhead'},modeChips(),nav),h('div',{class:'ygrid'},cells)),sumPanel('本年',yt)];}
   if(S.calMode==='week'){const sd=new Date(S.sel+'T00:00'),ws=new Date(sd);ws.setDate(sd.getDate()-sd.getDay());
     const days=[...Array(7)].map((_,i)=>{const d=new Date(ws);d.setDate(ws.getDate()+i);return d}),we=days[6];
     const wk=[];const rows=days.map(d=>{const k=ymd(d),{list:allE,rec}=evFor(k),evs=visEv(allE),txs=byDay[k]||[],sp=total(txs,'out');wk.push(...txs);
