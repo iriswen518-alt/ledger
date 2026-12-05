@@ -298,7 +298,7 @@ function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){co
 function s(t,a){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?').slice(0,1));
 
-const BUILD='20261205102443';
+const BUILD='20261205102718';
 /* 自動更新：每次開啟或回到前景時檢查新版，有新版就以新網址重新載入（避開 iPhone 主畫面快取） */
 async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/BUILD\s*=\s*'(\d+)'/);
   if(m&&m[1]!==BUILD&&!sessionStorage.getItem('upd-'+m[1])){sessionStorage.setItem('upd-'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
@@ -399,7 +399,7 @@ if(!S.calMode)S.calMode='month';
 function setMode(k){S.calMode=k;try{localStorage.setItem('ledger-calmode',k)}catch(e){}render()}
 const MODE_ORDER=['day','week','month','year'];
 function modeChips(){const i=Math.max(0,MODE_ORDER.indexOf(S.calMode));
-  return h('button',{class:'modebtn','aria-label':'切換日週月年檢視',onclick(){setMode(MODE_ORDER[(i+1)%4])}},'日週月年'.split('').map((ch,k)=>h('span',{class:k===i?'on':''},ch)))}
+  return h('button',{class:'modebtn','aria-label':'切換日週月年檢視',onclick(){setMode(MODE_ORDER[(i+1)%4])}},h('span',{class:'on'},'日週月年'[i]))}
 function shiftSel(n){const d=new Date(S.sel+'T00:00');d.setDate(d.getDate()+n);S.sel=ymd(d);S.ym=[d.getFullYear(),d.getMonth()];render()}
 function goToday(){S.sel=TODAY;const d=new Date();S.ym=[d.getFullYear(),d.getMonth()];render()}
 function stepNav(label,n){return h('div',{class:'mnav'},h('button',{'aria-label':'上一段',onclick(){shiftSel(-n)}},'‹'),
