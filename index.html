@@ -44,7 +44,7 @@ main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px
   padding-block:12px calc(96px + env(safe-area-inset-bottom,0px))}
 .col{max-width:var(--maxw);margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .note{font-size:13px;color:var(--muted);background:var(--accent-soft);padding:8px 12px;border-radius:8px}
-.panel{background:var(--card);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.panel{background:var(--card);border-radius:0;padding:14px 4px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px;min-width:0}
 h2{font-size:16px;font-weight:600;margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 h2 small{font-size:13px;font-weight:400;color:var(--muted)}
 .mnav{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#1f3a6b 0%,#2f4e86 55%,#4a6fae 100%);color:#fff;border-radius:10px;padding:6px 8px}
@@ -239,7 +239,7 @@ html.embed main{padding-block:66px 32px}
   <div class="panel" id="shopAdd" hidden>
     <h2>新增品項</h2>
     <form class="addbar" id="shopForm">
-      <input id="shopName" placeholder="要買什麼，例如：餐巾紙" autocomplete="off" aria-label="品項">
+      <input id="shopName" autocomplete="off" aria-label="品項">
       <input id="shopQty" class="qty" type="number" inputmode="numeric" min="1" value="1" aria-label="數量">
       <button class="btn" type="submit">加入清單</button>
     </form>
@@ -258,11 +258,11 @@ html.embed main{padding-block:66px 32px}
 <div class="shade" id="shade" hidden>
   <form class="sheet" id="sheet" role="dialog" aria-label="記一筆">
     <div class="seg"><button type="button" class="chip" data-t="out">記錄支出</button><button type="button" class="chip" data-t="in">記錄收入</button></div>
-    <label class="amtin"><span>$</span><input id="fAmt" type="number" inputmode="decimal" min="0" step="1" placeholder="0" aria-label="金額"></label>
+    <label class="amtin"><span>$</span><input id="fAmt" type="number" inputmode="decimal" min="0" step="1" aria-label="金額"></label>
     <div class="lbl">類別</div><div class="cats" id="fCats"></div>
     <div class="lbl">帳戶</div><div class="chips" id="fAcct"></div>
     <div class="lbl">成員</div><div class="chips" id="fMem"></div>
-    <div class="f2"><input id="fDate" type="date" aria-label="日期"><input id="fNote" placeholder="備註（可不填）" aria-label="備註"></div>
+    <div class="f2"><input id="fDate" type="date" aria-label="日期"><input id="fNote" aria-label="備註"></div>
     <div class="err" id="fErr"></div>
     <div class="acts">
       <button type="button" class="btn warn" id="fDel">刪除紀錄</button>
@@ -298,7 +298,7 @@ html.embed main{padding-block:66px 32px}
     <h2>記錄心情</h2>
     <input id="mDate" type="date" class="fin" aria-label="日期">
     <div class="mpick" id="mPick"></div>
-    <textarea id="mNote" class="fin" placeholder="今天發生了什麼？（可不填）" aria-label="心情筆記"></textarea>
+    <textarea id="mNote" class="fin" aria-label="心情筆記"></textarea>
     <div class="err" id="mErr"></div>
     <div class="acts"><button type="button" class="btn warn" id="mDel">刪除紀錄</button><button type="button" class="btn ghost" id="mCancel">取消返回</button><button type="submit" class="btn">儲存心情</button></div>
   </form>
@@ -329,7 +329,7 @@ function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){co
 function s(t,a){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?').slice(0,1));
 
-const BUILD='20261205185629';
+const BUILD='20261205185752';
 /* 自動更新：每次開啟或回到前景時檢查新版，有新版就以新網址重新載入（避開 iPhone 主畫面快取） */
 async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/BUILD\s*=\s*'(\d+)'/);
   if(m&&m[1]!==BUILD&&!sessionStorage.getItem('upd-'+m[1])){sessionStorage.setItem('upd-'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
