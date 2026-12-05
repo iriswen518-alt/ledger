@@ -77,6 +77,11 @@ h2 small{font-size:13px;font-weight:400;color:var(--muted)}
 .wsp{flex:none;color:var(--out);font-weight:600;font-size:14px;padding-top:4px}
 .wrow .empty{padding:0;font-size:13px}
 .mnav b button{font:inherit;font-weight:600;width:auto;height:auto;color:var(--fg)}
+.elink{color:inherit;text-decoration:none;display:flex;align-items:baseline;gap:4px;min-width:0}
+.elink:hover span,.elink:focus-visible span{text-decoration:underline}
+.wtt.elink span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.elink i{font-style:normal;color:var(--accent);font-size:13px;flex:none}
+.wrow{cursor:pointer}
 .evbar{width:4px;align-self:stretch;border-radius:2px;flex:none}
 .fin{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .x.armed{width:auto;padding:0 8px;color:var(--out);font-size:13px}
@@ -297,6 +302,7 @@ function evMonth(y,m){const key=y+'-'+pad(m+1);if(EV[key])return EV[key];
     for(const k in rec.byDay)rec.byDay[k].sort((a,b)=>(b.allDay-a.allDay)||a.start.localeCompare(b.start));
     rec.status='ok';render();}).catch(e=>{rec.status='err';rec.err=(e&&e.code)||'連線問題';render();});
   return rec;}
+const evHref=e=>[e.link,e.gcal].find(u=>/^https:\/\//.test(u||''))||null;
 const calName=c=>c?(c.primary?'我的行事曆':c.name):'';
 function evRow(e,rec){const c=rec.cals[e.cal];let arm=0;
   const del=c&&c.write?h('button',{class:'x','aria-label':'刪除行程',onclick(){
@@ -304,7 +310,7 @@ function evRow(e,rec){const c=rec.cals[e.cal];let arm=0;
     call('DELETE','/cal?cal='+encodeURIComponent(e.cal)+'&id='+encodeURIComponent(e.id)).then(({j})=>{if(j.error)throw{code:j.error};clearEv();render()}).catch(()=>{S.note='刪除行程失敗，請稍後再試';render()});}},'✕'):null;
   const when=e.allDay?'整天':e.start.slice(11,16)+(e.end?'–'+e.end.slice(11,16):'');
   return h('div',{class:'row'},h('span',{class:'evbar',style:'background:'+((c&&c.color)||'var(--accent)')}),
-    h('div',{class:'mid'},h('span',null,e.title),h('small',null,when+(c?'・'+calName(c):''))),del);}
+    h('div',{class:'mid'},evHref(e)?h('a',{class:'elink',href:evHref(e),target:'_blank',rel:'noopener'},h('span',null,e.title),h('i',null,'↗')):h('span',null,e.title),h('small',null,when+(c?'・'+calName(c):'')+(e.link?'・看圖表':''))),del);}
 function syncSel(){const [y,m]=S.ym,t=new Date();S.sel=(t.getFullYear()===y&&t.getMonth()===m)?TODAY:ymd(new Date(y,m,1))}
 const MODES=[['day','單日檢視'],['week','單週檢視'],['month','整月檢視']];
 try{const v=localStorage.getItem('ledger-calmode');if(v)S.calMode=v}catch(e){}
@@ -332,9 +338,9 @@ function viewBook(){const byDay=txByDay();
   if(S.calMode==='week'){const sd=new Date(S.sel+'T00:00'),ws=new Date(sd);ws.setDate(sd.getDate()-sd.getDay());
     const days=[...Array(7)].map((_,i)=>{const d=new Date(ws);d.setDate(ws.getDate()+i);return d}),we=days[6];
     const wk=[];const rows=days.map(d=>{const k=ymd(d),{list:evs,rec}=evFor(k),txs=byDay[k]||[],sp=total(txs,'out');wk.push(...txs);
-      return h('button',{class:'wrow'+(k===TODAY?' today':'')+(k===S.sel?' sel':''),onclick(){S.sel=k;S.ym=[d.getFullYear(),d.getMonth()];setMode('day')}},
+      return h('div',{class:'wrow'+(k===TODAY?' today':'')+(k===S.sel?' sel':''),role:'button',tabindex:'0',onkeydown(ev){if(ev.key==='Enter'){ev.currentTarget.click()}},onclick(){S.sel=k;S.ym=[d.getFullYear(),d.getMonth()];setMode('day')}},
         h('div',{class:'wdate'},h('small',null,WD[d.getDay()]),h('b',null,d.getDate())),
-        h('div',{class:'wbody'},evs.length?evs.map(e=>h('div',{class:'wev',style:'--c:'+((rec.cals[e.cal]||{}).color||'#2f4e86')},h('span',{class:'wt'},e.allDay?'整天':e.start.slice(11,16)),h('span',{class:'wtt'},e.title)))
+        h('div',{class:'wbody'},evs.length?evs.map(e=>h('div',{class:'wev',style:'--c:'+((rec.cals[e.cal]||{}).color||'#2f4e86')},h('span',{class:'wt'},e.allDay?'整天':e.start.slice(11,16)),evHref(e)?h('a',{class:'wtt elink',href:evHref(e),target:'_blank',rel:'noopener',onclick(ev){ev.stopPropagation()}},h('span',null,e.title),h('i',null,'↗')):h('span',{class:'wtt'},e.title)))
           :h('span',{class:'empty'},rec.status==='loading'?'讀取中…':'沒有行程')),
         h('div',{class:'wsp'},sp?fmt(sp):''));});
     return [h('div',{class:'panel calp'},h('div',{class:'calhead'},modeChips(),stepNav((ws.getMonth()+1)+'/'+ws.getDate()+' – '+(we.getMonth()+1)+'/'+we.getDate(),7)),h('div',null,rows)),
