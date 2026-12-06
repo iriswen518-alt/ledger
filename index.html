@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="記帳購物本">
+<meta name="apple-mobile-web-app-title" content="行事曆">
 <meta name="robots" content="noindex">
 <meta http-equiv="Cache-Control" content="no-cache">
 <link rel="apple-touch-icon" href="icon.png?v=2">
 <link rel="icon" href="icon.png?v=2">
-<title>記帳購物本</title>
+<title>行事曆</title>
 <style>
 *{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}
 /* Layout: one phone-width column, sticky title bar, fixed bottom tab bar, bottom sheet for entry */
@@ -339,7 +339,7 @@ function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){co
 function s(t,a){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?').slice(0,1));
 
-const BUILD='20261206102731';
+const BUILD='20261206102752';
 /* 自動更新：每次開啟或回到前景時檢查新版，有新版就以新網址重新載入（避開 iPhone 主畫面快取） */
 async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/BUILD\s*=\s*'(\d+)'/);
   if(m&&m[1]!==BUILD&&!sessionStorage.getItem('upd-'+m[1])){sessionStorage.setItem('upd-'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
@@ -553,7 +553,7 @@ function viewAcct(){const bal={};for(const a of ACCTS)bal[a]=0;
         h('div',{class:'amt'},h('span',{class:card?(shown>0?'out':''):cls(v)},fmt(shown))));})),
       h('div',{class:'empty'},'餘額由收支紀錄累計。要設定期初金額，記一筆「收入／其他收入」到該帳戶即可。'))];}
 
-function render(){if(S.locked){document.getElementById('ttl').textContent='記帳購物本';document.getElementById('shopAdd').hidden=true;document.getElementById('note').hidden=true;document.getElementById('view').replaceChildren(lockPanel());return}renderMain()}
+function render(){if(S.locked){document.getElementById('ttl').textContent='行事曆';document.getElementById('shopAdd').hidden=true;document.getElementById('note').hidden=true;document.getElementById('view').replaceChildren(lockPanel());return}renderMain()}
 S.moreTab='acct';S.fsel=TODAY;
 try{const v=localStorage.getItem('ledger-moretab');if(v)S.moreTab=v}catch(e){}
 function viewMore(){
