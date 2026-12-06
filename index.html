@@ -2,22 +2,22 @@
 <html lang="zh-Hant"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#3f8a3c">
+<meta name="theme-color" content="#5fa35b">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="行事曆">
 <meta name="robots" content="noindex">
 <meta http-equiv="Cache-Control" content="no-cache">
-<link rel="apple-touch-icon" href="icon.png?v=2">
-<link rel="icon" href="icon.png?v=2">
+<link rel="apple-touch-icon" href="icon.png?v=3">
+<link rel="icon" href="icon.png?v=3">
 <title>行事曆</title>
 <style>
 *{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}
 /* Layout: one phone-width column, sticky title bar, fixed bottom tab bar, bottom sheet for entry */
 :root{
   --bg:#ffffff; --card:#ffffff; --fg:#1c2733; --muted:#5f6b78; --line:#e1e6ed;
-  --accent:#2e7031; --accent-soft:#e7f2e4; --today:#e7f2e4; --add:#46923f; --out:#c8413a; --in:#2b8653;
+  --accent:#4a8f46; --accent-soft:#e7f2e4; --today:#e7f2e4; --add:#5fa35b; --out:#c8413a; --in:#2b8653;
   --font:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Helvetica Neue",sans-serif;
   --maxw:560px;
 }
@@ -29,9 +29,9 @@
 :root[data-theme="dark"]{
   --bg:#0f141b; --card:#18202a; --fg:#e6ebf2; --muted:#9aa5b3; --line:#2a3442;
   --accent:#8fd18a; --accent-soft:#1e3320; --today:#1e3320; --add:#4f9e48; --out:#ff7d74; --in:#5cc489; color-scheme:dark}
-html{background:#3f8a3c}body{background:var(--bg);color:var(--fg);min-height:100vh}
+html{background:#5fa35b}body{background:var(--bg);color:var(--fg);min-height:100vh}
 body{font:15px/1.6 var(--font);font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
-body::before{content:"";position:fixed;inset:0 0 auto;height:max(env(safe-area-inset-top,0px),2px);z-index:10;background:#3f8a3c}
+body::before{content:"";position:fixed;inset:0 0 auto;height:max(env(safe-area-inset-top,0px),2px);z-index:10;background:#5fa35b}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 input{font:inherit;font-size:16px;color:var(--fg)}
@@ -49,7 +49,7 @@ main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px
 .panel{background:var(--card);border-radius:0;padding:14px 4px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px;min-width:0}
 h2{font-size:16px;font-weight:600;margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 h2 small{font-size:13px;font-weight:400;color:var(--muted)}
-.mnav{display:flex;align-items:center;justify-content:space-between;background:#3f8a3c;color:#fff;border-radius:10px;padding:6px 8px}
+.mnav{display:flex;align-items:center;justify-content:space-between;background:#5fa35b;color:#fff;border-radius:10px;padding:6px 8px}
 .mnav b{font-size:18px;font-weight:600}
 .mnav button{width:40px;height:36px;border-radius:8px;color:rgba(255,255,255,.85)}
 .mnav button:hover{background:rgba(255,255,255,.15)}
@@ -197,7 +197,7 @@ textarea.fin{font:inherit;font-size:16px;color:var(--fg);min-height:96px;resize:
 .tab{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--muted);padding:4px 0}
 .tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tab.on{color:var(--accent);font-weight:600}
-.tab.plus .pl{width:44px;height:44px;border-radius:50%;background:#3f8a3c;color:#fff;display:grid;place-items:center;margin-top:-14px}
+.tab.plus .pl{width:44px;height:44px;border-radius:50%;background:#5fa35b;color:#fff;display:grid;place-items:center;margin-top:-14px}
 .tab.plus .pl svg{stroke-width:2.4}
 @media (min-width:900px){
 .tabbar{top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line);padding-block:6px}
@@ -339,7 +339,7 @@ function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){co
 function s(t,a){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?').slice(0,1));
 
-const BUILD='20261206103151';
+const BUILD='20261206103210';
 /* 自動更新：每次開啟或回到前景時檢查新版，有新版就以新網址重新載入（避開 iPhone 主畫面快取） */
 async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/BUILD\s*=\s*'(\d+)'/);
   if(m&&m[1]!==BUILD&&!sessionStorage.getItem('upd-'+m[1])){sessionStorage.setItem('upd-'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
