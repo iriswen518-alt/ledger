@@ -236,7 +236,9 @@ html.embed main{padding-block:66px 32px}
 
 /* 2026-12-06 頂部綠色延伸到整個上緣（手機） */
 @media (max-width:899px){
-main{padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;overflow:hidden}
+/* 2026-12-08 內層捲動：避開 iOS 頂部模糊漸層（只作用於整頁捲動） */
+main{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;bottom:0;overflow-y:auto;overscroll-behavior:contain;padding-top:0}
 .col>.panel:first-child{padding-top:0;overflow:visible}
 .col>.panel:first-child .calhead{padding-top:0;padding-bottom:0;margin-bottom:10px;position:sticky;top:0;z-index:4}
 .col>.panel.prow:first-child{position:sticky;top:0;z-index:4;background:transparent;padding-bottom:0;border-bottom:0}
@@ -347,7 +349,7 @@ function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){co
 function s(t,a){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?').slice(0,1));
 
-const BUILD='20261208093353';
+const BUILD='20261208093845';
 /* 自動更新：每次開啟或回到前景時檢查新版，有新版就以新網址重新載入（避開 iPhone 主畫面快取） */
 async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/BUILD\s*=\s*'(\d+)'/);
   if(m&&m[1]!==BUILD&&!sessionStorage.getItem('upd-'+m[1])){sessionStorage.setItem('upd-'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
@@ -616,7 +618,7 @@ function renderMain(){document.getElementById('ttl').textContent=VIEWS[S.view];
   sy.lastElementChild.textContent=S.mode==='cloud'?'雲端同步':S.mode==='local'?'本機暫存':'連線中';
   const v=document.getElementById('view');v.replaceChildren(...({book:viewBook,task:viewTask,shop:viewShop,acct:viewMore,more:viewMore}[S.view])().filter(Boolean));}
 
-document.querySelectorAll('.tab[data-v]').forEach(b=>b.addEventListener('click',()=>{S.view=b.dataset.v;render();scrollTo(0,0)}));
+document.querySelectorAll('.tab[data-v]').forEach(b=>b.addEventListener('click',()=>{S.view=b.dataset.v;render();scrollTo(0,0);document.querySelector('main').scrollTo(0,0)}));
 addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(VIEWS[k]){if(k==='chart'||k==='acct'){S.moreTab=k;S.view='more'}else S.view=k;render()}});
 document.getElementById('taskForm').addEventListener('submit',e=>{e.preventDefault();const ni=document.getElementById('taskName');
   const name=ni.value.trim();if(!name)return;const row={name,done:false,ts:Date.now()};
