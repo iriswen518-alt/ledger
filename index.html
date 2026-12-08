@@ -347,7 +347,7 @@ function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){co
 function s(t,a){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?').slice(0,1));
 
-const BUILD='20261208093305';
+const BUILD='20261208093353';
 /* 自動更新：每次開啟或回到前景時檢查新版，有新版就以新網址重新載入（避開 iPhone 主畫面快取） */
 async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/BUILD\s*=\s*'(\d+)'/);
   if(m&&m[1]!==BUILD&&!sessionStorage.getItem('upd-'+m[1])){sessionStorage.setItem('upd-'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
@@ -443,8 +443,7 @@ function evRow(e,rec){const c=rec.cals[e.cal];let arm=0;
     h('div',{class:'mid',style:c&&c.write?'cursor:pointer':null,onclick:c&&c.write?()=>openEv(e):null},evHref(e)?h('a',{class:'elink',href:evHref(e),target:'_blank',rel:'noopener'},h('span',null,e.title),h('i',null,'↗')):h('span',null,e.title),h('small',null,when+(e.loc?'・'+e.loc:'')+(c?'・'+calName(c):''))),del);}
 function syncSel(){const [y,m]=S.ym,t=new Date();S.sel=(t.getFullYear()===y&&t.getMonth()===m)?TODAY:ymd(new Date(y,m,1))}
 const MODES=[['day','日'],['week','週'],['month','月']];
-try{const v=localStorage.getItem('ledger-calmode');if(v)S.calMode=v}catch(e){}
-if(!S.calMode)S.calMode='month';
+S.calMode='day';
 function setMode(k){S.calMode=k;try{localStorage.setItem('ledger-calmode',k)}catch(e){}render()}
 const MODE_ORDER=['day','week','month','year'];
 function modeChips(){const i=Math.max(0,MODE_ORDER.indexOf(S.calMode));
