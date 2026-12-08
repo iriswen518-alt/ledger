@@ -168,7 +168,7 @@ textarea.fin{font:inherit;font-size:16px;color:var(--fg);min-height:96px;resize:
 .addbar{display:flex;gap:8px}
 .addbar input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .addbar input.qty{flex:0 0 64px;text-align:center}
-.addbar input.due{flex:0 0 132px}
+.addbar .add{flex:0 0 48px;padding:0;font-size:22px;line-height:1}
 .row .late{color:var(--out)}
 .btn{padding:10px 14px;border-radius:10px;background:var(--accent);color:var(--card);white-space:nowrap;font-weight:500}
 .btn.ghost{background:var(--accent-soft);color:var(--accent)}
@@ -253,16 +253,14 @@ main{padding-top:env(safe-area-inset-top,0px)}
     <h2>新增品項</h2>
     <form class="addbar" id="shopForm">
       <input id="shopName" autocomplete="off" aria-label="品項">
-      <input id="shopQty" class="qty" type="number" inputmode="numeric" min="1" value="1" aria-label="數量">
-      <button class="btn" type="submit">加入清單</button>
+      <button class="btn add" type="submit" aria-label="加入清單">＋</button>
     </form>
   </div>
   <div class="panel" id="taskAdd" hidden>
     <h2>新增任務</h2>
     <form class="addbar" id="taskForm">
       <input id="taskName" autocomplete="off" aria-label="任務">
-      <input id="taskDue" class="due" type="date" aria-label="期限">
-      <button class="btn" type="submit">加入任務</button>
+      <button class="btn add" type="submit" aria-label="加入任務">＋</button>
     </form>
   </div>
   <div id="view" class="col"></div>
@@ -349,7 +347,7 @@ function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){co
 function s(t,a){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?').slice(0,1));
 
-const BUILD='20261208092030';
+const BUILD='20261208092300';
 /* 自動更新：每次開啟或回到前景時檢查新版，有新版就以新網址重新載入（避開 iPhone 主畫面快取） */
 async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/BUILD\s*=\s*'(\d+)'/);
   if(m&&m[1]!==BUILD&&!sessionStorage.getItem('upd-'+m[1])){sessionStorage.setItem('upd-'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
@@ -509,7 +507,7 @@ function viewShop(){const todo=S.shop.filter(x=>!x.done).sort((a,b)=>(b.ts||0)-(
   const item=x=>h('div',{class:'row'+(x.done?' done':'')},
     h('button',{class:'chk'+(x.done?' on':''),'aria-label':x.done?'改回待買':'標記已買',onclick(){safe(api.put('shop',x.id,Object.assign({},strip(x),{done:!x.done,doneTs:Date.now()})))}},
       null),
-    h('div',{class:'mid'},h('span',null,x.name+' × '+(x.qty||1)),h('small',null,stamp(x.ts))),
+    h('div',{class:'mid'},h('span',null,x.name+((x.qty||1)>1?' × '+x.qty:'')),h('small',null,stamp(x.ts))),
     x.done?h('button',{class:'btn ghost small',onclick(){openSheet({type:'out',cat:'日常用品',note:x.name+(x.qty>1?' ×'+x.qty:''),date:TODAY})}},'記入帳本'):null,
     h('button',{class:'x','aria-label':'刪除 '+x.name,onclick(){safe(api.del('shop',x.id))}},'✕'));
   const clr=h('button',{class:'btn warn small',onclick(){if(clearArm){clearArm=0;done.forEach(x=>safe(api.del('shop',x.id)));}else{clearArm=1;clr.textContent='確定清除';setTimeout(()=>{clearArm=0;clr.textContent='清除已買'},3000)}}},'清除已買');
@@ -621,12 +619,12 @@ function renderMain(){document.getElementById('ttl').textContent=VIEWS[S.view];
 
 document.querySelectorAll('.tab[data-v]').forEach(b=>b.addEventListener('click',()=>{S.view=b.dataset.v;render();scrollTo(0,0)}));
 addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(VIEWS[k]){if(k==='chart'||k==='acct'){S.moreTab=k;S.view='more'}else S.view=k;render()}});
-document.getElementById('taskForm').addEventListener('submit',e=>{e.preventDefault();const ni=document.getElementById('taskName'),di=document.getElementById('taskDue');
-  const name=ni.value.trim();if(!name)return;const row={name,done:false,ts:Date.now()};if(di.value)row.due=di.value;
-  safe(api.put('task',newId(),row));ni.value='';di.value='';ni.focus();});
-document.getElementById('shopForm').addEventListener('submit',e=>{e.preventDefault();const ni=document.getElementById('shopName'),qi=document.getElementById('shopQty');
-  const name=ni.value.trim();if(!name)return;const qty=Math.max(1,parseInt(qi.value,10)||1);
-  safe(api.put('shop',newId(),{name,qty,done:false,ts:Date.now()}));ni.value='';qi.value='1';ni.focus();});
+document.getElementById('taskForm').addEventListener('submit',e=>{e.preventDefault();const ni=document.getElementById('taskName');
+  const name=ni.value.trim();if(!name)return;const row={name,done:false,ts:Date.now()};
+  safe(api.put('task',newId(),row));ni.value='';ni.focus();});
+document.getElementById('shopForm').addEventListener('submit',e=>{e.preventDefault();const ni=document.getElementById('shopName');
+  const name=ni.value.trim();if(!name)return;const qty=1;
+  safe(api.put('shop',newId(),{name,qty,done:false,ts:Date.now()}));ni.value='';ni.focus();});
 
 /* entry sheet */
 const F={};let delArm=0;
