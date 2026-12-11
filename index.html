@@ -138,11 +138,13 @@ h2 small{font-size:13px;font-weight:400;color:var(--muted)}
 .mpick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .mpick button{padding:10px 0;border-radius:10px;background:var(--bg);font-size:15px;border:2px solid transparent}
 .mpick button.on{color:#fff}
-.chips.c5 .chip{padding:8px 0;font-size:14px}
+.chips.c5 .chip{padding:8px 0}
 .gbar{height:8px;border-radius:4px;background:var(--bg);overflow:hidden;margin:8px 0 2px}
 .gbar i{display:block;height:100%;border-radius:4px;background:var(--accent)}
 .gbar i.over{background:var(--out)}
-.gitem{display:block;width:100%;text-align:left;padding:12px 0;border-top:1px solid var(--line)}
+.gitem{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.gitem .chk{margin-top:2px;flex:none}.gbody{flex:1;min-width:0;text-align:left}
+.gnote{font-size:13px;color:var(--muted);white-space:pre-wrap;margin-top:2px}
 .gitem:first-child{border-top:0}
 .ghead{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .ghead small,.gfoot{font-size:13px;color:var(--muted)}
@@ -338,11 +340,12 @@ main{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;bottom:0;ove
   <form class="sheet" id="goalForm" aria-label="目標設定">
     <h2 id="gHead">新增目標</h2>
     <div id="gNameW"><div class="lbl">目標名稱</div><input id="gName" class="fin" autocomplete="off" aria-label="目標名稱"></div>
-    <div class="lbl" id="gTargetL">目標金額</div>
-    <input id="gTarget" class="fin" type="number" inputmode="numeric" min="0" step="1" aria-label="目標金額">
+    <div class="lbl" id="gTargetL">目標數量（可不填）</div>
+    <div class="f2"><input id="gTarget" class="fin" type="number" inputmode="decimal" min="0" step="any" aria-label="目標數量"><input id="gUnit" class="fin" autocomplete="off" placeholder="單位：元、本、次、公斤" aria-label="單位"></div>
     <div id="gMoreW">
-      <div class="lbl">目前已存</div><input id="gSaved" class="fin" type="number" inputmode="numeric" min="0" step="1" aria-label="目前已存">
-      <div class="lbl">完成期限</div><input id="gDue" class="fin" type="date" aria-label="完成期限">
+      <div class="lbl">目前進度</div><input id="gSaved" class="fin" type="number" inputmode="decimal" min="0" step="any" aria-label="目前進度">
+      <div class="lbl">完成期限（可不填）</div><input id="gDue" class="fin" type="date" aria-label="完成期限">
+      <div class="lbl">備註</div><textarea id="gNote" class="fin" aria-label="備註" style="min-height:64px"></textarea>
     </div>
     <div class="err" id="gErr"></div>
     <div class="acts"><button type="button" class="btn warn" id="gDel">刪除目標</button><button type="button" class="btn ghost" id="gCancel">取消返回</button><button type="submit" class="btn">儲存目標</button></div>
@@ -374,7 +377,7 @@ function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){co
 function s(t,a){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?').slice(0,1));
 
-const BUILD='20261211151007';
+const BUILD='20261211153108';
 /* 自動更新：每次開啟或回到前景時檢查新版，有新版就以新網址重新載入（避開 iPhone 主畫面快取） */
 async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/BUILD\s*=\s*'(\d+)'/);
   if(m&&m[1]!==BUILD&&!sessionStorage.getItem('upd-'+m[1])){sessionStorage.setItem('upd-'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
@@ -602,9 +605,10 @@ function render(){if(S.locked){document.getElementById('ttl').textContent='日�
 S.moreTab='acct';S.fsel=TODAY;
 try{const v=localStorage.getItem('ledger-moretab');if(v)S.moreTab=v}catch(e){}
 function viewMore(){
-  const chips=h('div',{class:'chips c5',style:'grid-template-columns:repeat(5,1fr);gap:6px'},[['chart','圖表分析'],['acct','帳戶資產'],['goal','目標設定'],['fin','財經日曆'],['mood','心情日誌']].map(([k,l])=>h('button',{class:'chip'+(S.moreTab===k?' on':''),onclick(){S.moreTab=k;try{localStorage.setItem('ledger-moretab',k)}catch(e){}render()}},l)));
+  const chips=h('div',{class:'chips c5',style:'grid-template-columns:repeat(5,1fr);gap:6px'},[['chart','圖表'],['acct','資產'],['goal','目標'],['fin','財經'],['mood','日誌']].map(([k,l])=>h('button',{class:'chip'+(S.moreTab===k?' on':''),onclick(){S.moreTab=k;try{localStorage.setItem('ledger-moretab',k)}catch(e){}render()}},l)));
   return [h('div',{class:'panel'},chips),...(S.moreTab==='chart'?viewChart():S.moreTab==='fin'?viewFin():S.moreTab==='mood'?viewMood():S.moreTab==='goal'?viewGoal():viewAcct())];}
-/* 目標設定：每月支出預算＋存錢目標，存雲端 goal */
+/* 目標設定：每月支出預算＋我的目標（金額、數量或單純完成），存雲端 goal */
+const gNum=v=>Math.round(v*100)/100===Math.round(v)?fmt(v):(Math.round(v*100)/100).toLocaleString('zh-TW');
 function gBar(p,over){return h('div',{class:'gbar'},h('i',{class:over?'over':'',style:'width:'+Math.min(100,Math.max(0,p))+'%'}))}
 function viewGoal(){const now=new Date(),y=now.getFullYear(),m=now.getMonth(),bud=S.goal.find(x=>x.id==='budget');
   const spent=total(monthTx(y,m),'out'),dim=new Date(y,m+1,0).getDate(),left=dim-now.getDate()+1;
@@ -616,155 +620,32 @@ function viewGoal(){const now=new Date(),y=now.getFullYear(),m=now.getMonth(),bu
         h('div',null,h('small',null,'已用比例'),h('b',{class:p>100?'out':''},Math.round(p)+'%')),
         h('div',null,h('small',null,'每日可花'),h('b',{class:rem<0?'out':''},rem>0?fmt(rem/left):'0')))];}
   else bp=[h('div',{class:'empty'},'還沒設定每月預算。設定後會顯示本月已花、剩餘金額和每日可花。')];
-  const saves=S.goal.filter(x=>x.kind==='save').sort((a,b)=>(!!(a.saved>=a.target)-!!(b.saved>=b.target))||((a.due||'9999')<(b.due||'9999')?-1:1));
-  const item=x=>{const t=+x.target||0,sv=+x.saved||0,p=t?sv/t*100:0,need=Math.max(0,t-sv),done=t&&sv>=t;
-    let foot='';if(done)foot='已達成';else if(x.due){const d=new Date(x.due+'T00:00'),mo=(d.getFullYear()-y)*12+d.getMonth()-m+1;
-      foot=x.due<TODAY?'已過期限，還差 '+fmt(need):'期限 '+d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日・每月需存 '+fmt(need/Math.max(1,mo));}else foot='還差 '+fmt(need);
-    return h('button',{class:'gitem'+(done?' done':''),onclick(){openGoal(x)}},
-      h('div',{class:'ghead'},h('span',null,x.name),h('small',null,fmt(sv)+' / '+fmt(t))),gBar(p,false),
-      h('div',{class:'gfoot'},h('span',null,foot),h('span',null,Math.round(p)+'%')))};
+  const gUnitOf=x=>x.unit!=null?x.unit:(x.kind==='save'?'元':'');
+  const gDone=x=>!!x.done||(+x.target>0&&+x.saved>=+x.target);
+  const goals=S.goal.filter(x=>x.kind==='save'||x.kind==='goal').sort((a,b)=>(gDone(a)-gDone(b))||((a.due||'9999')<(b.due||'9999')?-1:(a.due||'9999')>(b.due||'9999')?1:(a.ts||0)-(b.ts||0)));
+  const dueTxt=d=>d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
+  const item=x=>{const t=+x.target||0,sv=+x.saved||0,u=gUnitOf(x),us=u?' '+u:'',done=gDone(x),need=Math.max(0,t-sv);
+    let foot='';
+    if(done)foot='已達成';
+    else if(x.due){const d=new Date(x.due+'T00:00'),mo=(d.getFullYear()-y)*12+d.getMonth()-m+1;
+      foot=x.due<TODAY?'已過期限'+(t?'，還差 '+gNum(need)+us:''):'期限 '+dueTxt(d)+(t?'・每月需 '+gNum(Math.ceil(need/Math.max(1,mo)*100)/100)+us:'');}
+    else if(t)foot='還差 '+gNum(need)+us;
+    const chk=t?null:h('button',{class:'chk'+(done?' on':''),'aria-label':done?'改回未完成':'標記完成',onclick(){queue('goal',a=>a.map(g=>g.id===x.id?Object.assign({},g,{done:!g.done,doneTs:Date.now()}):g))}},done?h('span',{class:'ck'},'✓'):null);
+    return h('div',{class:'gitem'+(done?' done':'')},chk,
+      h('button',{class:'gbody',onclick(){openGoal(x)}},
+        h('div',{class:'ghead'},h('span',null,x.name),t?h('small',null,gNum(sv)+' / '+gNum(t)+us):null),
+        t?gBar(sv/t*100,false):null,
+        foot||t?h('div',{class:'gfoot'},h('span',null,foot),t?h('span',null,Math.round(sv/t*100)+'%'):null):null,
+        x.note?h('div',{class:'gnote'},x.note):null))};
   return [h('div',{class:'panel'},h('h2',null,'每月預算',h('button',{class:'btn ghost small',onclick(){openGoal(bud||{id:'budget'})}},bud&&bud.amount?'修改預算':'設定預算')),...bp),
-    h('div',{class:'panel'},h('h2',null,'存錢目標',h('button',{class:'btn ghost small',onclick(){openGoal({kind:'save'})}},'新增目標')),
-      saves.length?h('div',null,saves.map(item)):h('div',{class:'empty'},S.loading?'讀取中…':'還沒有存錢目標。點「新增目標」設定名稱、金額和期限。'))];}
-function viewFin(){const sd=new Date(S.fsel+'T00:00'),ws=new Date(sd);ws.setDate(sd.getDate()-dow(sd));
-  const days=[...Array(7)].map((_,i)=>{const d=new Date(ws);d.setDate(ws.getDate()+i);return d}),we=days[6];
-  const mv=n=>{const d=new Date(S.fsel+'T00:00');d.setDate(d.getDate()+n);S.fsel=ymd(d);render()};
-  const nav=h('div',{class:'mnav'},h('button',{'aria-label':'上一週',onclick(){mv(-7)}},'‹'),
-    h('b',null,h('button',{title:'回到本週',onclick(){S.fsel=TODAY;render()}},(ws.getMonth()+1)+'/'+ws.getDate()+' – '+(we.getMonth()+1)+'/'+we.getDate())),
-    h('button',{'aria-label':'下一週',onclick(){mv(7)}},'›'));
-  let any=false;
-  const rows=days.map(d=>{const k=ymd(d),rec=evMonth(d.getFullYear(),d.getMonth(),'fin'),evs=rec.byDay[k]||[];if(evs.length)any=true;
-    return h('div',{class:'wrow'+(k===TODAY?' today':'')},h('div',{class:'wdate'},h('small',null,WD[d.getDay()]),h('b',null,d.getDate())),
-      h('div',{class:'wbody'},evs.length?evs.map(e=>h('div',{class:'wev wfin',style:'--c:'+((rec.cals[e.cal]||{}).color||'#e3a82b')},h('span',{class:'wt'},e.allDay?'整天':e.start.slice(11,16)),h('span',{class:'wtt'},e.title)))
-        :h('span',{class:'empty'},rec.status==='loading'?'讀取中…':rec.status==='err'?'讀取失敗':'沒有公布數據')));});
-  return [h('div',{class:'panel calp'},h('div',{class:'calhead'},h('h2',null,'財經日曆',h('small',null,'M平方行事曆')),nav),h('div',null,rows))];}
-const MOODS=[[5,'很好','#2b8653'],[4,'不錯','#6aa84f'],[3,'普通','#c99a00'],[2,'低落','#e07b39'],[1,'很差','#c8413a']];
-const moodOf=v=>MOODS.find(x=>x[0]===v)||MOODS[2];
-S.mym=[new Date().getFullYear(),new Date().getMonth()];
-const moodDot=v=>{const md=moodOf(v);return h('span',{class:'ic',style:'background:'+md[2]},md[1].slice(0,1))};
-function viewMood(){const [y,m]=S.mym,pre=y+'-'+pad(m+1),list=S.mood.filter(x=>x.date&&x.date.startsWith(pre)).sort((a,b)=>b.date.localeCompare(a.date));
-  const today=S.mood.find(x=>x.date===TODAY);
-  const nav=h('div',{class:'mnav'},h('button',{'aria-label':'上個月',onclick(){S.mym=m?[y,m-1]:[y-1,11];render()}},'‹'),h('b',null,y+'年'+(m+1)+'月'),h('button',{'aria-label':'下個月',onclick(){S.mym=m<11?[y,m+1]:[y+1,0];render()}},'›'));
-  const byD={};for(const x of list)byD[x.date]=x;
-  const nd=new Date(y,m+1,0).getDate(),first=dow(new Date(y,m,1));
-  const grid=h('div',{class:'mgrid'},WDM.map(w=>h('div',{class:'wd'},w.slice(1))),[...Array(first)].map(()=>h('div',null)),
-    [...Array(nd)].map((_,i)=>{const k=pre+'-'+pad(i+1),x=byD[k],md=x&&moodOf(x.mood);
-      return h('button',{class:'mcell'+(k===TODAY?' today':''),style:md?'background:'+md[2]+';color:#fff':'','aria-label':k+(md?' '+md[1]:''),onclick(){openMood(x||{date:k})}},i+1)}));
-  const cnt=MOODS.map(md=>[md,list.filter(x=>x.mood===md[0]).length]).filter(c=>c[1]);
-  return [h('div',{class:'panel'},h('h2',null,'今日心情',h('button',{class:'btn ghost small',onclick(){openMood(today||{date:TODAY})}},today?'修改心情':'記錄心情')),
-      today?h('div',{class:'row',style:'border-top:0'},moodDot(today.mood),h('div',{class:'mid'},h('span',null,moodOf(today.mood)[1]),h('small',{style:'white-space:pre-wrap'},today.note||''))):h('div',{class:'empty'},'今天還沒記錄。點「記錄心情」選一個心情，可以寫幾句話。')),
-    h('div',{class:'panel'},nav,grid,cnt.length?h('div',{class:'mlegend'},cnt.map(([md,n])=>h('span',null,h('i',{style:'background:'+md[2]}),md[1]+' '+n+' 天'))):null),
-    h('div',{class:'panel'},h('h2',null,'心情紀錄',h('small',null,list.length+' 則')),
-      list.length?h('div',{class:'rows'},list.map(x=>{const d=new Date(x.date+'T00:00');return h('button',{class:'row',onclick(){openMood(x)}},moodDot(x.mood),
-        h('div',{class:'mid'},h('span',null,(d.getMonth()+1)+'月'+d.getDate()+'日 '+WD[d.getDay()]+'・'+moodOf(x.mood)[1]),h('small',{style:'white-space:normal'},x.note||'')))})):h('div',{class:'empty'},'這個月還沒有心情紀錄。'))];}
-function renderMain(){document.getElementById('ttl').textContent=VIEWS[S.view];
-  document.querySelectorAll('.tab[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
-  document.getElementById('shopAdd').hidden=S.view!=='shop';document.getElementById('taskAdd').hidden=S.view!=='task';
-  const n=document.getElementById('note');n.hidden=!S.note;n.textContent=S.note;
-  const sy=document.getElementById('sync');sy.className='sync'+(S.mode==='cloud'?'':' local');
-  sy.lastElementChild.textContent=S.mode==='cloud'?'雲端同步':S.mode==='local'?'本機暫存':'連線中';
-  const v=document.getElementById('view');v.replaceChildren(...({book:viewBook,task:viewTask,shop:viewShop,acct:viewMore,more:viewMore}[S.view])().filter(Boolean));}
-
-document.querySelectorAll('.tab[data-v]').forEach(b=>b.addEventListener('click',()=>{S.view=b.dataset.v;render();scrollTo(0,0);document.querySelector('main').scrollTo(0,0)}));
-addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(VIEWS[k]){if(k==='chart'||k==='acct'){S.moreTab=k;S.view='more'}else S.view=k;render()}});
-document.getElementById('taskForm').addEventListener('submit',e=>{e.preventDefault();const ni=document.getElementById('taskName');
-  const name=ni.value.trim();if(!name)return;const row={name,done:false,ts:Date.now()};
-  safe(api.put('task',newId(),row));ni.value='';ni.focus();});
-document.getElementById('shopForm').addEventListener('submit',e=>{e.preventDefault();const ni=document.getElementById('shopName');
-  const name=ni.value.trim();if(!name)return;const qty=1;
-  safe(api.put('shop',newId(),{name,qty,done:false,ts:Date.now()}));ni.value='';ni.focus();});
-
-/* entry sheet */
-const F={};let delArm=0;
-const shade=document.getElementById('shade'),fDel=document.getElementById('fDel');
-function chipRow(el,list,key){el.replaceChildren(...list.map(x=>h('button',{type:'button',class:'chip'+(F[key]===x?' on':''),onclick(){F[key]=x;paintSheet()}},x)))}
-function paintSheet(){document.querySelectorAll('.seg .chip').forEach(b=>b.classList.toggle('on',b.dataset.t===F.type));
-  document.getElementById('fCats').replaceChildren(...CATS[F.type].map(([c])=>h('button',{type:'button',class:'cat'+(F.cat===c?' on':''),style:'color:'+catColor(F.type,c),onclick(){F.cat=c;paintSheet()}},c)));
-  chipRow(document.getElementById('fAcct'),ACCTS,'account');chipRow(document.getElementById('fMem'),MEMBERS,'member');}
-function openSheet(t){Object.assign(F,{id:t.id||null,type:t.type||'out',cat:t.cat||CATS[t.type||'out'][0][0],account:t.account||'現金',member:t.member||'自己',ts:t.ts});
-  document.getElementById('fAmt').value=t.amount||'';document.getElementById('fDate').value=t.date||(S.view==='book'?S.sel:TODAY);
-  document.getElementById('fNote').value=t.note||'';document.getElementById('fErr').textContent='';
-  fDel.hidden=!F.id;delArm=0;fDel.textContent='刪除紀錄';paintSheet();shade.hidden=false;setTimeout(()=>document.getElementById('fAmt').focus(),50);}
-const closeSheet=()=>{shade.hidden=true};
-document.querySelectorAll('.seg .chip').forEach(b=>b.addEventListener('click',()=>{if(F.type!==b.dataset.t){F.type=b.dataset.t;F.cat=CATS[F.type][0][0]}paintSheet()}));
-document.getElementById('plusBtn').addEventListener('click',()=>openSheet({}));
-document.getElementById('fCancel').addEventListener('click',closeSheet);
-shade.addEventListener('click',e=>{if(e.target===shade)closeSheet()});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!shade.hidden)closeSheet()});
-fDel.addEventListener('click',()=>{if(!delArm){delArm=1;fDel.textContent='確定刪除';setTimeout(()=>{delArm=0;fDel.textContent='刪除紀錄'},3000);return}
-  safe(api.del('tx',F.id));closeSheet();});
-document.getElementById('sheet').addEventListener('submit',e=>{e.preventDefault();
-  const amt=Math.round(parseFloat(document.getElementById('fAmt').value));const date=document.getElementById('fDate').value;
-  if(!(amt>0)){document.getElementById('fErr').textContent='請輸入大於 0 的金額';return}
-  if(!date){document.getElementById('fErr').textContent='請選擇日期';return}
-  const row={type:F.type,amount:amt,cat:F.cat,account:F.account,member:F.member,note:document.getElementById('fNote').value.trim(),date,ts:F.ts||Date.now()};
-  safe(api.put('tx',F.id||newId(),row));S.sel=date;const d=new Date(date+'T00:00');S.ym=[d.getFullYear(),d.getMonth()];closeSheet();render();});
-
-async function load(){if(!KEY){S.locked=true;render();return}
-  try{const {j}=await call('GET','/data');if(pending)return;for(const k of Object.keys(C))delete C[k];Object.assign(C,j);derive();cache();S.mode='cloud';S.note='';}
-  catch(e){if(!S.locked){S.mode='local';S.note='連不上雲端，顯示的是這台裝置上次的資料。'}}
-  S.loading=false;render();}
-try{Object.assign(C,JSON.parse(localStorage.getItem(LS))||{})}catch(e){}
-derive();S.loading=!S.tx.length;render();load();
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!pending&&!S.locked){clearEv();load()}});
-const evShade=document.getElementById('evShade'),eErr=document.getElementById('eErr'),eSave=document.getElementById('eSave');
-const ECOLS=[['11','重要','#d50000'],['5','生活','#f6bf26'],['9','工作','#3f51b5']];let eColor='9';
-const REPS=[['','不重複'],['daily','每天'],['weekly','每週'],['monthly','每月'],['yearly','每年']];let eRep='',EE=null,eDelArm=0;
-const $=id=>document.getElementById(id);
-function paintECol(){$('eCol').replaceChildren(...ECOLS.map(([id,l,c])=>h('button',{type:'button',class:'chip'+(eColor===id?' on':''),style:eColor===id?'background:'+c+';color:'+(id==='5'?'#1c2733':'#fff'):'box-shadow:inset 0 0 0 2px '+c,onclick(){eColor=id;paintECol()}},l)))}
-function paintRep(){$('eRep').replaceChildren(...REPS.map(([k,l])=>h('button',{type:'button',class:'chip'+(eRep===k?' on':''),onclick(){eRep=k;paintRep()}},l)))}
-function syncAll(){const a=$('eAll').checked;$('eTime').hidden=a;$('eEndTime').hidden=a}
-const plus1=t=>{const hh=+t.slice(0,2);return hh>=23?'23:59':pad(hh+1)+t.slice(2)};
-$('eAll').addEventListener('change',syncAll);
-$('eDate').addEventListener('change',()=>{if(!$('eEndDate').value||$('eEndDate').value<$('eDate').value)$('eEndDate').value=$('eDate').value});
-$('eTime').addEventListener('change',()=>{const t=$('eTime').value;if(t&&$('eEndDate').value===$('eDate').value&&(!$('eEndTime').value||$('eEndTime').value<=t))$('eEndTime').value=plus1(t)});
-function openEv(x){const ev=x&&x.id&&x.cal?x:null;EE=ev?{cal:ev.cal,id:ev.id}:null;
-  $('eHead').textContent=ev?'編輯行程':'新增行程';$('eTitle').value=ev?ev.title:'';
-  if(ev){const sd=ev.start.slice(0,10);let ed=(ev.end||ev.start).slice(0,10);
-    if(ev.allDay&&ev.end){const t=new Date(ed+'T00:00');t.setDate(t.getDate()-1);ed=ymd(t)}if(ed<sd)ed=sd;
-    $('eAll').checked=ev.allDay;$('eDate').value=sd;$('eEndDate').value=ed;
-    $('eTime').value=ev.allDay?'':ev.start.slice(11,16);$('eEndTime').value=ev.allDay||!ev.end?'':ev.end.slice(11,16);}
-  else{const n=new Date(),st=pad(Math.min(23,n.getHours()+1))+':00';$('eAll').checked=false;$('eDate').value=S.sel;$('eEndDate').value=S.sel;$('eTime').value=st;$('eEndTime').value=plus1(st);}
-  $('eLoc').value=ev?ev.loc||'':'';$('eDesc').value=ev?ev.desc||'':'';
-  eColor=ev?(['11','5','9'].includes(ev.color)?ev.color:null):'9';eRep='';$('eRepWrap').hidden=!!ev;
-  $('eDel').hidden=!ev;eDelArm=0;$('eDel').textContent='刪除行程';
-  paintECol();paintRep();syncAll();eErr.textContent='';evShade.hidden=false;if(!ev)setTimeout(()=>$('eTitle').focus(),50);}
-$('eCancel').addEventListener('click',()=>{evShade.hidden=true});
-evShade.addEventListener('click',e=>{if(e.target===evShade)evShade.hidden=true});
-addEventListener('keydown',e=>{if(e.key==='Escape')evShade.hidden=true});
-$('eDel').addEventListener('click',async()=>{if(!EE)return;
-  if(!eDelArm){eDelArm=1;$('eDel').textContent='確定刪除';setTimeout(()=>{eDelArm=0;$('eDel').textContent='刪除行程'},3000);return}
-  try{const {j}=await call('DELETE','/cal?cal='+encodeURIComponent(EE.cal)+'&id='+encodeURIComponent(EE.id));if(j.error)throw{code:j.error};evShade.hidden=true;clearEv();render()}
-  catch(x){eErr.textContent='刪除失敗（'+((x&&x.code)||'連線問題')+'）'}});
-$('evForm').addEventListener('submit',async e=>{e.preventDefault();
-  const title=$('eTitle').value.trim(),allDay=$('eAll').checked,date=$('eDate').value,endDate=$('eEndDate').value||date,time=$('eTime').value,endTime=$('eEndTime').value;
-  if(!title){eErr.textContent='請輸入標題';return}if(!date){eErr.textContent='請選擇開始日期';return}
-  if(!allDay&&!time){eErr.textContent='請選擇開始時間，或勾選「整天」';return}
-  if(endDate<date){eErr.textContent='結束日期不能早於開始日期';return}
-  const body={title,allDay,date,endDate,time,endTime,repeat:eRep,colorId:eColor,location:$('eLoc').value.trim(),description:$('eDesc').value.trim()};
-  eSave.disabled=true;eSave.textContent='儲存中…';
-  try{const {j}=EE?await call('PATCH','/cal?cal='+encodeURIComponent(EE.cal)+'&id='+encodeURIComponent(EE.id),body):await call('POST','/cal',body);if(j.error)throw{code:j.error};
-    evShade.hidden=true;clearEv();S.sel=date;const d=new Date(date+'T00:00');S.ym=[d.getFullYear(),d.getMonth()];render();}
-  catch(x){eErr.textContent='儲存失敗（'+((x&&x.code)||'連線問題')+'），請再試一次';}
-  finally{eSave.disabled=false;eSave.textContent='儲存行程';}});
-if(location.hash==='#add'||HP.has('add'))openSheet({});
-const moodShade=document.getElementById('moodShade'),mDel=document.getElementById('mDel');const MF={};let mArm=0;
-function paintMood(){document.getElementById('mPick').replaceChildren(...MOODS.map(md=>h('button',{type:'button',class:MF.mood===md[0]?'on':'',style:MF.mood===md[0]?'background:'+md[2]:'border-color:'+md[2],onclick(){MF.mood=md[0];paintMood()}},md[1])))}
-function openMood(x){MF.id=x.id||null;MF.mood=x.mood||0;document.getElementById('mDate').value=x.date||TODAY;document.getElementById('mNote').value=x.note||'';document.getElementById('mErr').textContent='';
-  mDel.hidden=!MF.id;mArm=0;mDel.textContent='刪除紀錄';paintMood();moodShade.hidden=false;}
-document.getElementById('mCancel').addEventListener('click',()=>{moodShade.hidden=true});
-moodShade.addEventListener('click',e=>{if(e.target===moodShade)moodShade.hidden=true});
-addEventListener('keydown',e=>{if(e.key==='Escape')moodShade.hidden=true});
-mDel.addEventListener('click',()=>{if(!mArm){mArm=1;mDel.textContent='確定刪除';setTimeout(()=>{mArm=0;mDel.textContent='刪除紀錄'},3000);return}
-  const id=MF.id;queue('mood',a=>a.filter(x=>x.id!==id));moodShade.hidden=true;});
-document.getElementById('moodForm').addEventListener('submit',e=>{e.preventDefault();const date=document.getElementById('mDate').value,note=document.getElementById('mNote').value.trim();
-  if(!MF.mood){document.getElementById('mErr').textContent='請選一個心情';return}if(!date){document.getElementById('mErr').textContent='請選擇日期';return}
-  const id='m'+date,old=MF.id,row={id,date,mood:MF.mood,note,ts:Date.now()};
-  queue('mood',a=>a.filter(x=>x.id!==id&&x.id!==old).concat([row]));moodShade.hidden=true;const d=new Date(date+'T00:00');S.mym=[d.getFullYear(),d.getMonth()];});
+    h('div',{class:'panel'},h('h2',null,'我的目標',h('button',{class:'btn ghost small',onclick(){openGoal({kind:'goal'})}},'新增目標')),
+      goals.length?h('div',null,goals.map(item)):h('div',{class:'empty'},S.loading?'讀取中…':'還沒有目標。點「新增目標」，任何目標都可以：存錢、讀書、運動、減重。可設數量和單位，也可以只寫目標、完成時打勾。'))];}
 const goalShade=document.getElementById('goalShade'),gDel=document.getElementById('gDel'),gErr=document.getElementById('gErr');let GF=null,gArm=0;
 function openGoal(x){GF=x;const isB=x.id==='budget';
   document.getElementById('gHead').textContent=isB?'每月預算':x.id?'修改目標':'新增目標';
-  document.getElementById('gTargetL').textContent=isB?'每月支出上限':'目標金額';
+  document.getElementById('gTargetL').textContent=isB?'每月支出上限（元）':'目標數量（可不填）';
+  document.getElementById('gUnit').hidden=isB;document.getElementById('gUnit').value=x.unit!=null?x.unit:(x.kind==='save'?'元':'');
+  document.getElementById('gNote').value=x.note||'';
   document.getElementById('gNameW').hidden=isB;document.getElementById('gMoreW').hidden=isB;
   document.getElementById('gName').value=x.name||'';document.getElementById('gTarget').value=(isB?x.amount:x.target)||'';
   document.getElementById('gSaved').value=x.saved||'';document.getElementById('gDue').value=x.due||'';
@@ -776,12 +657,12 @@ gDel.addEventListener('click',()=>{const lbl=GF.id==='budget'?'取消預算':'�
   if(!gArm){gArm=1;gDel.textContent='確定'+lbl.slice(0,2);setTimeout(()=>{gArm=0;gDel.textContent=lbl},3000);return}
   const id=GF.id;queue('goal',a=>a.filter(x=>x.id!==id));goalShade.hidden=true;});
 document.getElementById('goalForm').addEventListener('submit',e=>{e.preventDefault();const isB=GF.id==='budget';
-  const amt=Math.round(+document.getElementById('gTarget').value||0);
-  if(amt<=0){gErr.textContent='請輸入大於 0 的金額';return}
+  const amt=Math.max(0,+document.getElementById('gTarget').value||0);
   let row;
-  if(isB)row={id:'budget',kind:'budget',amount:amt,ts:Date.now()};
+  if(isB){if(amt<=0){gErr.textContent='請輸入大於 0 的金額';return}row={id:'budget',kind:'budget',amount:Math.round(amt),ts:Date.now()};}
   else{const name=document.getElementById('gName').value.trim();if(!name){gErr.textContent='請輸入目標名稱';return}
-    row={id:GF.id||'g'+newId(),kind:'save',name,target:amt,saved:Math.max(0,Math.round(+document.getElementById('gSaved').value||0)),due:document.getElementById('gDue').value||'',ts:GF.ts||Date.now()};}
+    row={id:GF.id||'g'+newId(),kind:'goal',name,target:amt,unit:document.getElementById('gUnit').value.trim(),saved:Math.max(0,+document.getElementById('gSaved').value||0),
+      due:document.getElementById('gDue').value||'',note:document.getElementById('gNote').value.trim(),done:amt?false:!!GF.done,ts:GF.ts||Date.now()};}
   queue('goal',a=>a.filter(x=>x.id!==row.id).concat([row]));goalShade.hidden=true;});
 /* 左右滑動切換上一段／下一段（行事曆、財經日曆、心情日誌） */
 function navStep(dir){
