@@ -395,7 +395,7 @@ function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){co
 function s(t,a){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?').slice(0,1));
 
-const BUILD='20261228165226';
+const BUILD='20261228165248';
 /* 自動更新：每次開啟或回到前景時檢查新版，有新版就以新網址重新載入（避開 iPhone 主畫面快取） */
 async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/BUILD\s*=\s*'(\d+)'/);
   if(m&&m[1]!==BUILD){const k='upd-'+m[1],n=+(sessionStorage.getItem(k)||0);if(n<3){sessionStorage.setItem(k,n+1);location.replace(location.pathname+'?v='+m[1]+'&t='+Date.now()+location.hash)}}}catch(e){}}
@@ -464,7 +464,7 @@ const EV={};
 function clearEv(){for(const k in EV)delete EV[k]}
 function evMonth(y,m,set){const key=(set?set+':':'')+y+'-'+pad(m+1);if(EV[key])return EV[key];
   const first=new Date(y,m,1),start=new Date(y,m,-6),end=new Date(start);end.setDate(start.getDate()+48);
-  const rec=EV[key]={status:'loading',byDay:{},cals:{}};if(!set){rec.status='ok';return rec}/* 消費日誌：不讀個人行程，只有財經日曆(set=fin)讀取 */if(!KEY||S.locked)return rec;
+  const rec=EV[key]={status:'loading',byDay:{},cals:{}};if(1){rec.status='ok';return rec}/* 消費日誌：不讀個人行程，只有財經日曆(set=fin)讀取 */if(!KEY||S.locked)return rec;
   call('GET','/cal?from='+ymd(start)+'&to='+ymd(end)+(set?'&set='+set:'')).then(({j})=>{if(j.error)throw{code:j.error};
     for(const c of j.calendars||[])rec.cals[c.id]=c;
     for(const e of j.events||[]){const s0=e.start.slice(0,10);let last=e.end?e.end.slice(0,10):s0;
@@ -619,10 +619,10 @@ function viewAcct(){const bal={};for(const a of ACCTS)bal[a]=0;
 
 function render(){if(S.locked){document.getElementById('ttl').textContent='消費誌';document.getElementById('shopAdd').hidden=true;document.getElementById('taskAdd').hidden=true;document.getElementById('note').hidden=true;document.getElementById('view').replaceChildren(lockPanel());return}renderMain()}
 S.moreTab='acct';S.fsel=TODAY;
-try{const v=localStorage.getItem('ledger-moretab');if(v)S.moreTab=v}catch(e){}
+try{const v=localStorage.getItem('ledger-moretab');if(v&&v!=='fin')S.moreTab=v}catch(e){}
 function viewMore(){
-  const chips=h('div',{class:'chips c5',style:'grid-template-columns:repeat(6,1fr);gap:6px'},[['chart','圖表'],['acct','資產'],['big','大額'],['goal','目標'],['fin','財經'],['mood','日誌']].map(([k,l])=>h('button',{class:'chip'+(S.moreTab===k?' on':''),onclick(){S.moreTab=k;try{localStorage.setItem('ledger-moretab',k)}catch(e){}render()}},l)));
-  return [h('div',{class:'panel'},chips),...(S.moreTab==='chart'?viewChart():S.moreTab==='big'?viewBig():S.moreTab==='fin'?viewFin():S.moreTab==='mood'?viewMood():S.moreTab==='goal'?viewGoal():viewAcct()),verLine()];}
+  const chips=h('div',{class:'chips c5',style:'grid-template-columns:repeat(5,1fr);gap:6px'},[['chart','圖表'],['acct','資產'],['big','大額'],['goal','目標'],['mood','日誌']].map(([k,l])=>h('button',{class:'chip'+(S.moreTab===k?' on':''),onclick(){S.moreTab=k;try{localStorage.setItem('ledger-moretab',k)}catch(e){}render()}},l)));
+  return [h('div',{class:'panel'},chips),...(S.moreTab==='chart'?viewChart():S.moreTab==='big'?viewBig():S.moreTab==='mood'?viewMood():S.moreTab==='goal'?viewGoal():viewAcct()),verLine()];}
 function verLine(){const b=BUILD.replace(/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d).*/,'$1/$2/$3 $4:$5');return h('div',{style:'text-align:center;font-size:13px;color:#888;padding:14px 0 24px'},'版本 '+b+'　',h('a',{href:'#',style:'color:#3f8a3c',onclick(e){e.preventDefault();location.replace(location.pathname+'?t='+Date.now()+location.hash)}},'重新載入'))}
 /* 大額消費：單筆支出達門檻的列表，依金額由大到小 */
 S.bigY=new Date().getFullYear();S.bigMin=3000;try{const v=+localStorage.getItem('ledger-bigmin');if(v)S.bigMin=v}catch(e){}
