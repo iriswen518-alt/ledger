@@ -256,6 +256,24 @@ main{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;bottom:0;ove
 .col>.panel.prow:first-child{position:sticky;top:0;z-index:4;background:transparent;padding-bottom:0;border-bottom:0}
 .col>.panel:first-child .mnav{margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);border-radius:0;padding:14px max(16px,env(safe-area-inset-left,0px)) 14px}
 }
+/* 2026-12-28 宜芳資料庫整站報紙版面：內嵌時(html.embed)同步——黑字、深藍底線分頁、襯線標題、方角；手機單獨開啟不變 */
+html.embed{--fg:#111;--muted:#555;--line:#d9d9d9;--accent:#0b2a4a;--accent-soft:#f6f4ef;--today:#f6f4ef;--add:#0b2a4a;--out:#C00000;--in:#00703C;
+  --serif:"Times New Roman",Times,"Songti TC","Noto Serif TC",serif}
+html.embed .tabbar .in-bar{gap:0;border-bottom:1px solid var(--line)}
+html.embed .tab{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--fg);font-size:15px;font-weight:600;letter-spacing:.08em;padding:10px 0 7px}
+html.embed .tab.on{background:none;border-color:transparent;border-bottom-color:var(--accent);color:var(--accent);font-weight:600}
+html.embed .mnav,html.embed .col>.panel:first-child .mnav{border-radius:0;border-bottom:1px solid var(--line)}
+html.embed .mnav b,html.embed .mnav b button{font-family:var(--serif);font-size:26px;font-weight:700}
+html.embed .panel{border-bottom:0;padding:16px 4px 10px}
+html.embed h2{font-size:17px;font-weight:700;padding-bottom:5px;border-bottom:1px solid var(--fg)}
+html.embed .sum b{font:700 26px/1.3 var(--serif)}
+html.embed .btn,html.embed .chip,html.embed .fin,html.embed .cat,html.embed .ycell,html.embed .mpick button,html.embed .note,html.embed input,html.embed .mnav button,html.embed .sheet{border-radius:2px}
+html.embed .btn{background:var(--fg);color:#fff}
+html.embed .btn.ghost{background:none;color:var(--accent);border:1px solid var(--accent)}
+html.embed .btn.warn{background:none;color:var(--out)}
+html.embed .chip.on{background:var(--fg);color:#fff}
+html.embed .day.today .dn{background:var(--fg);border-radius:2px}
+html.embed .modebtn{border-radius:2px;background:var(--fg);box-shadow:none}
 </style>
 </head><body>
 
@@ -377,7 +395,7 @@ function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){co
 function s(t,a){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);return e;}
 const ic=(t,c)=>h('span',{class:'ic',style:'background:'+catColor(t,c)},(c||'?').slice(0,1));
 
-const BUILD='20261211200629';
+const BUILD='20261228153854';
 /* 自動更新：每次開啟或回到前景時檢查新版，有新版就以新網址重新載入（避開 iPhone 主畫面快取） */
 async function checkUpdate(){try{const r=await fetch('./?_='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/BUILD\s*=\s*'(\d+)'/);
   if(m&&m[1]!==BUILD){const k='upd-'+m[1],n=+(sessionStorage.getItem(k)||0);if(n<3){sessionStorage.setItem(k,n+1);location.replace(location.pathname+'?v='+m[1]+'&t='+Date.now()+location.hash)}}}catch(e){}}
